@@ -54,6 +54,15 @@ button:disabled{opacity:.45;cursor:default}
 .sheet button{background:var(--paper);color:#111}
 .sheet .danger{background:#111;color:#fff}
 .msg{min-height:1em;font-size:14px;color:var(--accent);font-weight:700;margin-top:8px}
+body.mesa main{max-width:1100px;padding:24px 28px 60px}
+body.mesa .black{font-size:clamp(30px,4.4vw,48px);min-height:260px;padding:32px 34px 56px}
+body.mesa .chip{font-size:17px}body.mesa .chip b{font-size:34px}
+body.mesa .status{font-size:20px}
+body.mesa .note.big{font-size:22px}
+.mlist{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.mlist .white{font-size:clamp(18px,2.2vw,24px);font-weight:700;padding:18px 18px 40px}
+.white .hl{font-weight:900;background:var(--accent);padding:0 3px;border-radius:3px}
+.who .mesaBtn{background:#111;color:#fff;font-size:19px}
 @media (prefers-reduced-motion:reduce){.white{transition:none}}
 </style>
 </head>
@@ -81,6 +90,7 @@ button:disabled{opacity:.45;cursor:default}
 {
 const PLAYERS = ['Lore','Juji','Ceci'];
 const TIA = 'Tia';
+const MESA = 'Mesa';
 const TIA_NAME = 'la Tía Chuchi';
 const HAND = 7;
 const ROOT = 'partidas/viaje';
@@ -199,7 +209,7 @@ function fill(text, ids, cls){
 
 let handLoaded = false, db = null, me = null, game = null, hand = null, plays = {}, sel = [], choice = null, busy = false, loaded = false;
 try { me = localStorage.getItem('clh-me'); } catch (e) {}
-if (!PLAYERS.includes(me)) me = null;
+if (!PLAYERS.includes(me) && me !== MESA) me = null;
 
 const gRef = () => db.doc(ROOT);
 const hRef = n => db.doc(ROOT + '/manos/' + n);
@@ -219,7 +229,7 @@ function newGame(){
 }
 
 async function ensureHand(){
-  if (!game || !me || busy || !handLoaded) return;
+  if (!game || !PLAYERS.includes(me) || busy || !handLoaded) return;
   if (hand && hand.seed === game.seed) return;
   const slot = PLAYERS.indexOf(me);
   const cards = Array.from({length: HAND}, (_, n) => draw(game.seed, slot, n));
@@ -245,9 +255,11 @@ const rk = g => g.round + ':' + (g.skip || 0);
 const nameOf = w => w === TIA ? TIA_NAME : w;
 
 function render(){
+  document.body.classList.toggle('mesa', me === MESA);
   if (!me) {
     app.innerHTML = `<p class="lede">Abran esto en los tres celus. Cada una toca su nombre.</p>
-      <div class="who">${PLAYERS.map(p => `<button type="button" data-me="${p}">Soy ${p}</button>`).join('')}</div>`;
+      <div class="who">${PLAYERS.map(p => `<button type="button" data-me="${p}">Soy ${p}</button>`).join('')}
+      <button type="button" class="mesaBtn" data-me="${MESA}">Soy la mesa (iPad en el medio)</button></div>`;
     return;
   }
   if (!db) {
@@ -268,6 +280,7 @@ function render(){
   h += `<p class="status">Ronda ${game.round + 1} · ${amJudge ? 'Sos la jueza: leé la carta en voz alta' : 'Jueza: ' + jz}</p>`;
 
   const win = game.phase === 'resultado' ? game.win : null;
+  if (me === MESA) return renderMesa(h, bt, pick, cp, waiting, jz, win);
   const shown = win ? win.cards : (choice ? choice.cards : (!amJudge && cp[me] ? cp[me] : sel.map(i => hand && hand.hand[i]).filter(x => x != null)));
   h += `<div class="black">${fill(bt, shown, 'fill')}${pick > 1 ? `<span class="pick">Elegí ${pick}</span>` : ''}<span class="tag">Contra la Humanidad</span></div>`;
 
@@ -289,6 +302,22 @@ function render(){
     h += `<button class="go" type="button" data-act="play" ${sel.length === pick ? '' : 'disabled'}>${sel.length === pick ? 'Jugar' : `Elegí ${pick - sel.length} carta${pick - sel.length > 1 ? 's' : ''}`}</button>`;
   } else {
     h += `<div class="note">Repartiendo tus cartas…</div>`;
+  }
+  app.innerHTML = h;
+}
+
+function renderMesa(h, bt, pick, cp, waiting, jz, win){
+  h += `<div class="black">${fill(bt, win ? win.cards : [], 'fill')}${pick > 1 ? `<span class="pick">Elegí ${pick}</span>` : ''}<span class="tag">Contra la Humanidad</span></div>`;
+  if (win) {
+    h += `<div class="note big">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. La Tía del grupo les ganó a todas: al rincón de la vergüenza.' : '.'}</div>`;
+    h += `<div class="list mlist">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${fill(bt, c.cards, 'hl')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
+    h += `<button class="go" type="button" data-act="next">Siguiente ronda</button>`;
+  } else if (!waiting.length) {
+    h += `<div class="note big"><strong>${esc(jz)}</strong>, leé las opciones en voz alta y elegí en tu celu.</div>`;
+    h += `<div class="list mlist">${candidates(pick).map(c => `<div class="white">${fill(bt, c.cards, 'hl')}</div>`).join('')}</div>`;
+  } else {
+    const done = PLAYERS.filter(p => p !== jz && cp[p]);
+    h += `<div class="note big">${esc(jz)} lee la carta. Falta${waiting.length > 1 ? 'n' : ''}: <strong>${waiting.map(esc).join(' y ')}</strong>${done.length ? ` · Ya jugó: ${done.map(esc).join(', ')}` : ''}</div>`;
   }
   app.innerHTML = h;
 }
@@ -352,7 +381,8 @@ function start(){
     }, () => { clearTimeout(timer); loaded = true; say('Se perdió la conexión con la mesa. Recargá la página.'); render(); }));
     for (const p of PLAYERS) subs.push(pRef(p).onSnapshot(snap => { plays[p] = snap.exists ? snap.data() : null; render(); }, () => {}));
   }
-  if (handSub) handSub();
+  if (handSub) { handSub(); handSub = null; }
+  if (!PLAYERS.includes(me)) return;
   hand = null; handLoaded = false;
   const who = me;
   handSub = hRef(who).onSnapshot(snap => { if (who !== me) return; if (snap.metadata.fromCache && !snap.exists) return; handLoaded = true; if (busy) return; hand = snap.exists ? snap.data() : null; render(); ensureHand(); }, () => {});
