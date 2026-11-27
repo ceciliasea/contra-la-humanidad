@@ -10,6 +10,7 @@ function variantes(w) {
   for (let i = 0; i < w.length; i++) if (AGUDA[w[i]]) out.push(w.slice(0, i) + AGUDA[w[i]] + w.slice(i + 1));
   const dieresis = w.replace(/gu([ei])/g, 'gü$1');
   if (dieresis !== w) out.push(dieresis);
+  out.push(w[0].toUpperCase() + w.slice(1)); // nombres propios, como Ra
   return out;
 }
 
@@ -59,7 +60,7 @@ export async function buscarSignificado(palabra) {
   const info = await api({ action: 'query', prop: 'info', redirects: '1', titles: vs.join('|') });
   const existen = new Set((info.query?.pages || []).filter((p) => !p.missing && !p.invalid).map((p) => p.title));
   const entradas = [];
-  for (const t of vs.filter((v) => existen.has(v)).slice(0, 2)) {
+  for (const t of vs.filter((v) => existen.has(v)).slice(0, 3)) {
     const defs = await definiciones(t);
     if (defs.length) entradas.push({ palabra: t, defs });
   }
@@ -79,7 +80,7 @@ export async function significadoHTTP(req, ctx) {
   const url = new URL(req.url);
   const w = (url.searchParams.get('w') || '').toLowerCase().replace(/[^a-zñ]/g, '').slice(0, 15);
   if (w.length < 2) return Response.json({ error: 'Palabra inválida' }, { status: 400 });
-  const clave = new Request('https://cache.local/significado/v1/' + encodeURIComponent(w));
+  const clave = new Request('https://cache.local/significado/v2/' + encodeURIComponent(w));
   const cache = caches.default;
   const guardado = await cache.match(clave);
   if (guardado) return guardado;

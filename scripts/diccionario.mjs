@@ -11,6 +11,7 @@ fernet fernets birra birras bondi bondis pochoclo pochoclos chabon chabona chabo
 bardear bardea bardean bardeo bardeas bardeaste bardeo yeta yetas chusmear chusmea chusmean chusmeo chusmeas chusmeando
 morfi chupi wifi selfie selfies chat chats chatear chatea chatean email emails mail mails blog blogs wasap wasaps
 tuit tuits tuitear celu celus compu compus finde findes depto deptos facu facus tablet tablets zoom ok
+ra
 `.trim().split(/\s+/);
 
 const norm = (w) => w.toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\u0001/g, 'ñ');
