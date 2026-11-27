@@ -1,41 +1,48 @@
-// Palabras cruzadas compartidas: un Durable Object por sala guarda la grilla y lo que escribió cada una.
-// La solución nunca sale del servidor: los celus mandan letras y el servidor avisa qué palabras quedaron bien.
+// Palabras cruzadas por turnos: un Durable Object por sala guarda tablero, bolsa y atriles.
+// Cada celu recibe solo sus propias fichas; el servidor valida cada jugada y anota los puntos.
 import { DurableObject } from 'cloudflare:workers';
-import { PALABRAS } from './palabras.js';
-import { generar } from './generador.js';
+import { N, ATRIL, armarBolsa, analizar } from '../public/cruzadas/reglas.js';
 
 const COLOR_FIJO = { lore: '#e0195f', juji: '#1f6fd6', ceci: '#c25f00' };
-const PALETA = ['#7b3fd1', '#0f8a5f', '#c2185b', '#00838f', '#8d6e00', '#5d4037', '#3949ab', '#d84315'];
+const PALETA = ['#7b3fd1', '#0f8a5f', '#00838f', '#8d6e00', '#3949ab', '#d84315'];
+const MAX_JUG = 4;
 const LETRA = /^[A-ZÑ]$/;
 
 export class Crucigrama extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
-      this.s = (await ctx.storage.get('s')) || this.nuevo({});
+      this.g = (await ctx.storage.get('juego')) || this.vacio([], 0);
+      await ctx.storage.delete('s'); // restos de la versión crucigrama
     });
   }
 
-  nuevo(jugadores) {
-    const { publico, sol } = generar(PALABRAS);
-    return { puzzle: publico, sol, fills: {}, resueltas: {}, jugadores, inicio: Date.now(), fin: null, gen: (this.s?.gen || 0) + 1 };
+  vacio(jugadores, gen) {
+    return { fase: 'sala', jugadores, turno: 0, tablero: Array(N * N).fill(null), bolsa: [], atriles: {}, ultima: null, pases: 0, log: [], gen: gen + 1, sig: Math.max(0, ...jugadores.map((j) => Number(j.id.slice(1)))) + 1 };
   }
 
-  guardar() { return this.ctx.storage.put('s', this.s); }
+  guardar() { return this.ctx.storage.put('juego', this.g); }
 
-  publico() {
-    const { sol, ...resto } = this.s;
-    const cursores = {};
+  jugadorDe(pid) { return this.g.jugadores.find((j) => j.pid === pid); }
+
+  vista(pid) {
+    const g = this.g, yo = this.jugadorDe(pid);
+    return {
+      t: 'estado',
+      fase: g.fase, gen: g.gen, turno: g.turno, tablero: g.tablero, bolsa: g.bolsa.length, pases: g.pases,
+      jugadores: g.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, color: j.color, puntos: j.puntos, fichas: (g.atriles[j.pid] || []).length })),
+      yo: yo ? yo.id : null,
+      atril: yo ? g.atriles[pid] || [] : [],
+      ultima: g.ultima ? { id: g.ultima.id, celdas: g.ultima.celdas, palabras: g.ultima.palabras, puntos: g.ultima.puntos } : null,
+      log: g.log.slice(-6),
+    };
+  }
+
+  difundir() {
     for (const ws of this.ctx.getWebSockets()) {
-      const a = ws.deserializeAttachment();
-      if (a?.pid && a.cur) cursores[a.pid] = a.cur;
+      const a = ws.deserializeAttachment() || {};
+      try { ws.send(JSON.stringify(this.vista(a.pid))); } catch (e) {}
     }
-    return { t: 'todo', ...resto, cursores };
-  }
-
-  enviar(msg, excepto) {
-    const txt = JSON.stringify(msg);
-    for (const ws of this.ctx.getWebSockets()) if (ws !== excepto) { try { ws.send(txt); } catch (e) {} }
   }
 
   async fetch(req) {
@@ -43,110 +50,135 @@ export class Crucigrama extends DurableObject {
     const [cliente, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({});
-    server.send(JSON.stringify(this.publico()));
+    server.send(JSON.stringify(this.vista(null)));
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
-  celdasDe(p) {
-    const out = [];
-    for (let i = 0; i < p.len; i++) out.push(p.d === 'A' ? [p.r, p.c + i] : [p.r + i, p.c]);
-    return out;
+  anotar(txt) { this.g.log.push(txt); if (this.g.log.length > 30) this.g.log.shift(); }
+
+  robar(pid, n) {
+    const atril = this.g.atriles[pid];
+    while (n-- > 0 && this.g.bolsa.length) atril.push(this.g.bolsa.pop());
   }
 
-  bloqueada(r, c) {
-    const k = r + ',' + c;
-    if (this.s.fills[k]?.pista) return true;
-    return this.s.puzzle.palabras.some((p) => this.s.resueltas[p.id] && this.celdasDe(p).some(([rr, cc]) => rr === r && cc === c));
-  }
+  pasarTurno() { this.g.turno = (this.g.turno + 1) % this.g.jugadores.length; }
 
-  // Revisa las palabras que pasan por (r,c) y marca como resueltas las que están completas y bien.
-  chequear(r, c, pid) {
-    const nuevas = {};
-    for (const p of this.s.puzzle.palabras) {
-      if (this.s.resueltas[p.id]) continue;
-      const cs = this.celdasDe(p);
-      if (!cs.some(([rr, cc]) => rr === r && cc === c)) continue;
-      if (cs.every(([rr, cc]) => this.s.fills[rr + ',' + cc]?.l === this.s.sol[rr][cc])) {
-        nuevas[p.id] = pid;
-        this.s.resueltas[p.id] = pid;
-      }
+  terminar(ganadora) {
+    const g = this.g;
+    let resto = 0;
+    for (const j of g.jugadores) {
+      const s = (g.atriles[j.pid] || []).reduce((a, f) => a + f.v, 0);
+      j.puntos -= s; resto += s;
     }
-    if (!this.s.fin && this.s.puzzle.palabras.every((p) => this.s.resueltas[p.id])) this.s.fin = Date.now();
-    return nuevas;
+    if (ganadora) { ganadora.puntos += resto; this.anotar(`${ganadora.nombre} se quedó sin fichas y suma ${resto} de las demás.`); }
+    else this.anotar('Todas pasaron: se terminó la partida.');
+    g.fase = 'fin';
   }
 
-  celdaValida(r, c) {
-    return Number.isInteger(r) && Number.isInteger(c) && r >= 0 && c >= 0 && r < this.s.puzzle.h && c < this.s.puzzle.w && this.s.sol[r][c] !== '#';
-  }
+  error(ws, txt) { try { ws.send(JSON.stringify({ t: 'error', txt })); } catch (e) {} }
 
   async webSocketMessage(ws, raw) {
-    if (typeof raw !== 'string' || raw.length > 500) return;
+    if (typeof raw !== 'string' || raw.length > 2000) return;
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
-    const att = ws.deserializeAttachment() || {};
+    const g = this.g;
 
     if (m.t === 'hola') {
       const pid = String(m.pid || '');
       const nombre = String(m.nombre || '').trim().slice(0, 14);
       if (!/^[a-z0-9-]{4,40}$/i.test(pid) || !nombre) return;
-      const usados = Object.values(this.s.jugadores).map((j) => j.color);
-      const previo = this.s.jugadores[pid];
-      const color = COLOR_FIJO[nombre.toLowerCase()] || (previo && !COLOR_FIJO[previo.nombre.toLowerCase()] ? previo.color : null) || PALETA.find((x) => !usados.includes(x)) || PALETA[Object.keys(this.s.jugadores).length % PALETA.length];
-      this.s.jugadores[pid] = { nombre, color };
-      ws.serializeAttachment({ pid, cur: null });
-      await this.guardar();
-      this.enviar({ t: 'jugadores', jugadores: this.s.jugadores });
-      return;
-    }
-
-    const pid = att.pid;
-    if (!pid) return;
-
-    if (m.t === 'cursor') {
-      const cur = this.celdaValida(m.r, m.c) ? { r: m.r, c: m.c, d: m.d === 'D' ? 'D' : 'A' } : null;
-      ws.serializeAttachment({ pid, cur });
-      this.enviar({ t: 'cursor', pid, cur }, ws);
-      return;
-    }
-
-    if (m.t === 'letra' || m.t === 'pista') {
-      const { r, c } = m;
-      if (!this.celdaValida(r, c)) return;
-      const k = r + ',' + c;
-      if (this.bloqueada(r, c)) { ws.send(JSON.stringify({ t: 'delta', fills: { [k]: this.s.fills[k] || null } })); return; }
-      let f = null;
-      if (m.t === 'pista') f = { l: this.s.sol[r][c], by: pid, pista: true };
-      else {
-        const l = String(m.l || '');
-        if (l && !LETRA.test(l)) return;
-        f = l ? { l, by: pid } : null;
+      ws.serializeAttachment({ pid });
+      let j = this.jugadorDe(pid);
+      if (j) j.nombre = nombre;
+      else if (g.fase === 'sala' && g.jugadores.length < MAX_JUG) {
+        const usados = g.jugadores.map((x) => x.color);
+        const color = (COLOR_FIJO[nombre.toLowerCase()] && !usados.includes(COLOR_FIJO[nombre.toLowerCase()]) && COLOR_FIJO[nombre.toLowerCase()]) || PALETA.find((x) => !usados.includes(x)) || PALETA[0];
+        g.jugadores.push({ pid, id: 'j' + g.sig++, nombre, color, puntos: 0 });
       }
-      if (f) this.s.fills[k] = f; else delete this.s.fills[k];
-      const resueltas = f ? this.chequear(r, c, pid) : {};
       await this.guardar();
-      this.enviar({ t: 'delta', fills: { [k]: f }, resueltas, fin: this.s.fin });
+      this.difundir();
       return;
     }
 
-    if (m.t === 'revisar') {
-      const mal = [];
-      for (const [k, f] of Object.entries(this.s.fills)) {
-        const [r, c] = k.split(',').map(Number);
-        if (f.l !== this.s.sol[r][c]) mal.push(k);
+    const pid = (ws.deserializeAttachment() || {}).pid;
+    const yo = pid && this.jugadorDe(pid);
+    if (!yo) return this.error(ws, 'Mirás la partida desde afuera: esperá a que termine para sumarte.');
+    const miTurno = g.fase === 'jugando' && g.jugadores[g.turno] === yo;
+
+    if (m.t === 'salir' && g.fase === 'sala') {
+      g.jugadores = g.jugadores.filter((j) => j !== yo);
+    } else if (m.t === 'empezar' && g.fase === 'sala') {
+      if (g.jugadores.length < 2) return this.error(ws, 'Hacen falta por lo menos dos jugadoras.');
+      for (let i = g.jugadores.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [g.jugadores[i], g.jugadores[k]] = [g.jugadores[k], g.jugadores[i]]; }
+      g.bolsa = armarBolsa();
+      g.atriles = {};
+      for (const j of g.jugadores) { j.puntos = 0; g.atriles[j.pid] = []; this.robar(j.pid, ATRIL); }
+      g.fase = 'jugando'; g.turno = 0; g.pases = 0; g.ultima = null; g.log = [];
+      this.anotar(`Arranca ${g.jugadores[0].nombre}.`);
+    } else if (m.t === 'jugar') {
+      if (!miTurno) return this.error(ws, 'No es tu turno.');
+      const fichas = Array.isArray(m.fichas) ? m.fichas : [];
+      const atril = g.atriles[pid];
+      const ids = new Set();
+      const nuevas = [];
+      for (const f of fichas.slice(0, ATRIL)) {
+        const ficha = atril.find((x) => x.id === f.id);
+        if (!ficha || ids.has(f.id)) return this.error(ws, 'Esa ficha no está en tu atril.');
+        ids.add(f.id);
+        let l = ficha.l;
+        if (l === '?') { l = String(f.l || ''); if (!LETRA.test(l)) return this.error(ws, 'Elegí la letra del comodín.'); }
+        nuevas.push({ r: f.r, c: f.c, l, v: ficha.v, comodin: ficha.l === '?', id: ficha.id });
       }
-      this.enviar({ t: 'mal', mal, by: pid });
-      return;
-    }
+      if (!nuevas.length) return this.error(ws, 'Poné alguna ficha en el tablero.');
+      const res = analizar(g.tablero, nuevas);
+      if (res.error) return this.error(ws, res.error);
+      const snap = structuredClone({ tablero: g.tablero, bolsa: g.bolsa, atriles: g.atriles, puntos: g.jugadores.map((j) => j.puntos), fase: g.fase, pases: g.pases });
+      for (const f of nuevas) g.tablero[f.r * N + f.c] = { l: f.l, v: f.v, comodin: f.comodin, by: yo.id };
+      g.atriles[pid] = atril.filter((x) => !ids.has(x.id));
+      yo.puntos += res.puntos;
+      this.robar(pid, nuevas.length);
+      const palabras = res.palabras.map((p) => ({ w: p.w, pts: p.pts }));
+      g.ultima = { id: yo.id, celdas: nuevas.map((f) => [f.r, f.c]), palabras, puntos: res.puntos, snap };
+      g.pases = 0;
+      this.anotar(`${yo.nombre}: ${palabras.map((p) => p.w).join(', ')} (+${res.puntos}${res.todas ? ', ¡usó las 7!' : ''})`);
+      if (!g.bolsa.length && !g.atriles[pid].length) this.terminar(yo);
+      else this.pasarTurno();
+    } else if (m.t === 'novale') {
+      const u = g.ultima;
+      if (!u || u.id === yo.id) return;
+      const autora = g.jugadores.find((j) => j.id === u.id);
+      g.tablero = u.snap.tablero; g.bolsa = u.snap.bolsa; g.atriles = u.snap.atriles; g.fase = u.snap.fase; g.pases = u.snap.pases;
+      g.jugadores.forEach((j, i) => { j.puntos = u.snap.puntos[i]; });
+      g.turno = (g.jugadores.indexOf(autora) + 1) % g.jugadores.length;
+      g.ultima = null;
+      this.anotar(`${yo.nombre} dijo que ${u.palabras.map((p) => p.w).join(', ')} no vale: ${autora.nombre} levanta sus fichas y pierde el turno.`);
+    } else if (m.t === 'cambiar') {
+      if (!miTurno) return this.error(ws, 'No es tu turno.');
+      const ids = new Set((Array.isArray(m.ids) ? m.ids : []).slice(0, ATRIL));
+      const atril = g.atriles[pid];
+      const fuera = atril.filter((x) => ids.has(x.id));
+      if (!fuera.length) return this.error(ws, 'Elegí qué fichas cambiar.');
+      if (g.bolsa.length < ATRIL) return this.error(ws, 'Quedan menos de 7 fichas en la bolsa: ya no se puede cambiar.');
+      g.atriles[pid] = atril.filter((x) => !ids.has(x.id));
+      this.robar(pid, fuera.length);
+      g.bolsa.push(...fuera);
+      for (let i = g.bolsa.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [g.bolsa[i], g.bolsa[k]] = [g.bolsa[k], g.bolsa[i]]; }
+      g.ultima = null; g.pases++;
+      this.anotar(`${yo.nombre} cambió ${fuera.length} ${fuera.length === 1 ? 'ficha' : 'fichas'}.`);
+      if (g.pases >= g.jugadores.length * 2) this.terminar(null); else this.pasarTurno();
+    } else if (m.t === 'pasar') {
+      if (!miTurno) return this.error(ws, 'No es tu turno.');
+      g.ultima = null; g.pases++;
+      this.anotar(`${yo.nombre} pasó.`);
+      if (g.pases >= g.jugadores.length * 2) this.terminar(null); else this.pasarTurno();
+    } else if (m.t === 'nueva') {
+      if (g.fase === 'jugando' && m.seguro !== true) return;
+      this.g = this.vacio(g.jugadores.map((j) => ({ ...j, puntos: 0 })), g.gen);
+    } else return;
 
-    if (m.t === 'nueva') {
-      this.s = this.nuevo(this.s.jugadores);
-      await this.guardar();
-      this.enviar(this.publico());
-    }
+    await this.guardar();
+    this.difundir();
   }
 
-  webSocketClose(ws, code) {
-    const a = ws.deserializeAttachment();
-    if (a?.pid) this.enviar({ t: 'cursor', pid: a.pid, cur: null }, ws);
-    try { ws.close(code, 'chau'); } catch (e) {}
-  }
+  webSocketClose(ws, code) { try { ws.close(code, 'chau'); } catch (e) {} }
 }
+
