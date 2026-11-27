@@ -1,6 +1,7 @@
 // Contra la Humanidad: sirve la página (public/) y guarda la partida en un Durable Object.
 // La API es mínima: GET /api/state, POST /api/set {path, data} y un WebSocket en /api/ws que avisa cada cambio.
 import { DurableObject } from 'cloudflare:workers';
+export { Crucigrama } from './cruzadas.js';
 
 const PATH_OK = /^partidas\/viaje(\/(manos|jugadas)\/(Lore|Juji|Ceci))?$/;
 const MAX_BODY = 20000;
@@ -48,6 +49,10 @@ export class Mesa extends DurableObject {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/cruzadas/ws') {
+      const sala = (url.searchParams.get('sala') || 'viaje').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || 'viaje';
+      return env.CRUCIGRAMA.get(env.CRUCIGRAMA.idFromName(sala)).fetch(req);
+    }
     if (url.pathname.startsWith('/api/')) {
       const stub = env.MESA.get(env.MESA.idFromName('viaje'));
       return stub.fetch(req);
