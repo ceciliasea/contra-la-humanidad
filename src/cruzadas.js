@@ -1,7 +1,8 @@
 // Palabras cruzadas por turnos: un Durable Object por sala guarda tablero, bolsa y atriles.
-// Cada celu recibe solo sus propias fichas; el servidor valida cada jugada y anota los puntos.
+// Cada celu recibe solo sus propias fichas; el servidor valida cada jugada contra el diccionario y anota los puntos.
 import { DurableObject } from 'cloudflare:workers';
 import { N, ATRIL, armarBolsa, analizar } from '../public/cruzadas/reglas.js';
+import { cargarDiccionario, existe } from './diccionario.js';
 
 const COLOR_FIJO = { lore: '#e0195f', juji: '#1f6fd6', ceci: '#c25f00' };
 const PALETA = ['#7b3fd1', '#0f8a5f', '#00838f', '#8d6e00', '#3949ab', '#d84315'];
@@ -99,6 +100,21 @@ export class Crucigrama extends DurableObject {
       return;
     }
 
+    if (m.t === 'consulta') {
+      const pals = (Array.isArray(m.palabras) ? m.palabras : []).slice(0, 10).map((w) => String(w).toUpperCase().slice(0, 15)).filter((w) => /^[A-ZÑ]{2,}$/.test(w));
+      let dic;
+      try { dic = await cargarDiccionario(this.env); } catch (e) { return; }
+      const res = Object.fromEntries(pals.map((w) => [w, existe(dic, w)]));
+      try { ws.send(JSON.stringify({ t: 'consulta', res })); } catch (e) {}
+      return;
+    }
+
+    // El diccionario se carga antes de tocar el estado, así la validación de abajo no se corta a la mitad.
+    let dic = null;
+    if (m.t === 'jugar') {
+      try { dic = await cargarDiccionario(this.env); } catch (e) { return this.error(ws, 'No pude cargar el diccionario. Probá de nuevo.'); }
+    }
+
     const pid = (ws.deserializeAttachment() || {}).pid;
     const yo = pid && this.jugadorDe(pid);
     if (!yo) return this.error(ws, 'Mirás la partida desde afuera: esperá a que termine para sumarte.');
@@ -131,26 +147,18 @@ export class Crucigrama extends DurableObject {
       if (!nuevas.length) return this.error(ws, 'Poné alguna ficha en el tablero.');
       const res = analizar(g.tablero, nuevas);
       if (res.error) return this.error(ws, res.error);
-      const snap = structuredClone({ tablero: g.tablero, bolsa: g.bolsa, atriles: g.atriles, puntos: g.jugadores.map((j) => j.puntos), fase: g.fase, pases: g.pases });
+      const malas = [...new Set(res.palabras.map((p) => p.w).filter((w) => !existe(dic, w)))];
+      if (malas.length) return this.error(ws, `${malas.join(', ')} no ${malas.length === 1 ? 'está' : 'están'} en el diccionario.`);
       for (const f of nuevas) g.tablero[f.r * N + f.c] = { l: f.l, v: f.v, comodin: f.comodin, by: yo.id };
       g.atriles[pid] = atril.filter((x) => !ids.has(x.id));
       yo.puntos += res.puntos;
       this.robar(pid, nuevas.length);
       const palabras = res.palabras.map((p) => ({ w: p.w, pts: p.pts }));
-      g.ultima = { id: yo.id, celdas: nuevas.map((f) => [f.r, f.c]), palabras, puntos: res.puntos, snap };
+      g.ultima = { id: yo.id, celdas: nuevas.map((f) => [f.r, f.c]), palabras, puntos: res.puntos };
       g.pases = 0;
       this.anotar(`${yo.nombre}: ${palabras.map((p) => p.w).join(', ')} (+${res.puntos}${res.todas ? ', ¡usó las 7!' : ''})`);
       if (!g.bolsa.length && !g.atriles[pid].length) this.terminar(yo);
       else this.pasarTurno();
-    } else if (m.t === 'novale') {
-      const u = g.ultima;
-      if (!u || u.id === yo.id) return;
-      const autora = g.jugadores.find((j) => j.id === u.id);
-      g.tablero = u.snap.tablero; g.bolsa = u.snap.bolsa; g.atriles = u.snap.atriles; g.fase = u.snap.fase; g.pases = u.snap.pases;
-      g.jugadores.forEach((j, i) => { j.puntos = u.snap.puntos[i]; });
-      g.turno = (g.jugadores.indexOf(autora) + 1) % g.jugadores.length;
-      g.ultima = null;
-      this.anotar(`${yo.nombre} dijo que ${u.palabras.map((p) => p.w).join(', ')} no vale: ${autora.nombre} levanta sus fichas y pierde el turno.`);
     } else if (m.t === 'cambiar') {
       if (!miTurno) return this.error(ws, 'No es tu turno.');
       const ids = new Set((Array.isArray(m.ids) ? m.ids : []).slice(0, ATRIL));

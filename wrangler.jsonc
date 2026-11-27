@@ -1,6 +1,7 @@
 {
   "name": "contra-la-humanidad",
   "main": "src/worker.js",
+  "build": { "command": "node scripts/diccionario.mjs" },
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "durable_objects": { "bindings": [{ "name": "MESA", "class_name": "Mesa" }, { "name": "CRUCIGRAMA", "class_name": "Crucigrama" }] },

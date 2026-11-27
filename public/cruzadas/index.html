@@ -94,6 +94,17 @@ details.log p{margin:2px 0}
 .toast{position:fixed;left:50%;bottom:calc(var(--foot,0px) + 12px);transform:translateX(-50%);background:#141414;color:#fff;padding:10px 16px;border-radius:16px;font-weight:800;font-size:15px;z-index:4;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
 .toast.on{opacity:1}
 .rules{font-size:14px;color:var(--muted)}
+.last .w{background:none;border:0;padding:0 2px;min-height:0;font-weight:900;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;color:#141414}
+.prev .bad{color:var(--fuc)}
+.defs{display:grid;gap:14px}
+.defs h3{margin:0;font-size:24px;font-weight:900}
+.defs h3 small{font-size:14px;font-weight:700;color:var(--muted);margin-left:6px}
+.defs ol{margin:4px 0 0;padding-left:22px;display:grid;gap:6px}
+.defs li small{display:block;color:var(--muted);font-size:13px}
+.defs .cat{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-right:4px}
+.defs .base{border-left:3px solid var(--fuc);padding-left:10px;margin-top:6px}
+.defs .links{display:flex;gap:12px;font-size:14px;font-weight:700}
+.defs .links a{color:inherit}
 @media (prefers-reduced-motion:reduce){.toast,.rk{transition:none}}
 </style>
 </head>
@@ -115,7 +126,7 @@ details.log p{margin:2px 0}
   <section class="hidden" id="game">
     <div class="score" id="score"></div>
     <p class="status" id="status"></p>
-    <div class="last hidden" id="last"><span id="lastTxt"></span><button type="button" class="dark" id="noVale">¡No vale!</button></div>
+    <div class="last hidden" id="last"><span id="lastTxt"></span></div>
     <div class="boardwrap"><div class="board" id="board" aria-label="Tablero"></div></div>
     <div class="tools"><button type="button" id="zoomBtn">Agrandar tablero</button></div>
     <details class="log"><summary>Qué pasó hasta ahora</summary><div id="log"></div></details>
@@ -141,7 +152,7 @@ details.log p{margin:2px 0}
     <button type="button" class="dark" id="mNew">Terminar y volver a la sala</button>
     <a class="btn" href="/">Volver a Contra la Humanidad</a>
     <button type="button" id="mClose">Cerrar</button>
-    <p class="rules">Cómo se juega: en tu turno tocá una ficha de abajo y después la casilla donde va. Todas las fichas en una misma fila o columna, pegadas, y tocando lo que ya está en el tablero (la primera palabra pasa por la ★). DL y TL duplican o triplican la letra; DP y TP, la palabra entera. Si usás las 7 fichas, +50. Las fichas blancas son comodines: valen 0 y elegís qué letra son. No hay diccionario: si alguien juega cualquier cosa, las demás tocan “¡No vale!” antes de la próxima jugada y se levantan las fichas. Al final, a cada una se le restan las fichas que le quedaron.</p>
+    <p class="rules">Cómo se juega: en tu turno tocá una ficha de abajo y después la casilla donde va. Todas las fichas en una misma fila o columna, pegadas, y tocando lo que ya está en el tablero (la primera palabra pasa por la ★). DL y TL duplican o triplican la letra; DP y TP, la palabra entera. Si usás las 7 fichas, +50. Las fichas blancas son comodines: valen 0 y elegís qué letra son. Solo valen palabras del diccionario (sin tildes; conjugaciones y plurales incluidos). Tocá cualquier ficha del tablero para ver qué significa la palabra. Al final, a cada una se le restan las fichas que le quedaron.</p>
   </div>
 </div>
 
@@ -158,6 +169,13 @@ details.log p{margin:2px 0}
     <h2>¿Qué letra es el comodín?</h2>
     <div class="letters" id="letters"></div>
     <button type="button" id="wildCancel">Cancelar</button>
+  </div>
+</div>
+
+<div class="sheet" id="defSheet" role="dialog" aria-modal="true" aria-label="Significado">
+  <div>
+    <div class="defs" id="defs"></div>
+    <button type="button" id="defClose">Cerrar</button>
   </div>
 </div>
 
@@ -189,6 +207,9 @@ let orden = [];             // orden de mi atril
 let cambio = null;          // Set de fichas a cambiar, o null
 let zoom = false, pendienteComodin = null, finVisto = null, turnoPrevio = null;
 let ws = null, retry = 500, conectada = false;
+const validez = {};          // palabra -> true/false según el diccionario del servidor
+const significados = {};     // palabra -> promesa con la respuesta
+let consultaH = null;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const jug = (id) => (G && G.jugadores.find((j) => j.id === id)) || { nombre: '?', color: '#555', puntos: 0 };
@@ -211,6 +232,7 @@ function conectar() {
 
 function recibir(m) {
   if (m.t === 'error') { toast(m.txt, 3500); return; }
+  if (m.t === 'consulta') { Object.assign(validez, m.res); render(); return; }
   if (m.t !== 'estado') return;
   if (G && G.gen !== m.gen) { puestas.clear(); sel = null; cambio = null; finVisto = null; $('end').classList.remove('on'); }
   G = m;
@@ -280,8 +302,7 @@ function renderJuego() {
   const u = G.ultima;
   $('last').classList.toggle('hidden', !u);
   if (u) {
-    $('lastTxt').innerHTML = `<b style="color:${jug(u.id).color}">${esc(jug(u.id).nombre)}</b> jugó ${u.palabras.map((p) => `<b>${esc(p.w)}</b>`).join(', ')} · ${u.puntos} pts`;
-    $('noVale').classList.toggle('hidden', !G.yo || G.yo === u.id);
+    $('lastTxt').innerHTML = `<b style="color:${jug(u.id).color}">${esc(jug(u.id).nombre)}</b> jugó ${u.palabras.map((p) => `<button type="button" class="w" data-w="${esc(p.w)}">${esc(p.w)}</button>`).join(', ')} · ${u.puntos} pts`;
   }
   const ultimas = new Set(u ? u.celdas.map(([r, c]) => r * N + c) : []);
 
@@ -332,16 +353,22 @@ function renderJuego() {
   const res = analizar(G.tablero, nuevasActuales());
   if (res.error) { prev.className = 'prev err'; prev.textContent = res.error; $('play').disabled = true; $('play').textContent = 'Jugar'; }
   else {
+    const falta = res.palabras.map((p) => p.w).filter((w) => !(w in validez));
+    if (falta.length) { clearTimeout(consultaH); consultaH = setTimeout(() => enviar({ t: 'consulta', palabras: falta }), 150); }
+    const malas = res.palabras.filter((p) => validez[p.w] === false);
     prev.className = 'prev';
-    prev.textContent = res.palabras.map((p) => `${p.w} ${p.pts}`).join(' + ') + (res.todas ? ' + 50 por las 7' : '');
-    $('play').disabled = !miTurno(); $('play').textContent = `Jugar ${res.puntos}`;
+    prev.innerHTML = res.palabras.map((p) => validez[p.w] === false ? `<span class="bad">${esc(p.w)} ✗</span>` : `${esc(p.w)} ${p.pts}`).join(' + ') + (res.todas ? ' + 50 por las 7' : '') +
+      (malas.length ? ` · <span class="bad">no ${malas.length === 1 ? 'está' : 'están'} en el diccionario</span>` : '');
+    $('play').disabled = !miTurno() || malas.length > 0 || falta.length > 0; $('play').textContent = `Jugar ${res.puntos}`;
   }
 }
 
 $('board').addEventListener('click', (e) => {
   const el = e.target.closest('[data-k]');
-  if (!el || !G || !G.yo || G.fase !== 'jugando' || cambio) return;
+  if (!el || !G || G.fase === 'sala') return;
   const k = Number(el.dataset.k);
+  if (G.tablero[k] && !cambio) { mostrarSignificados(palabrasEn(k)); return; }
+  if (!G.yo || G.fase !== 'jugando' || cambio) return;
   if (puestas.has(k)) { sel = puestas.get(k).id; puestas.delete(k); render(); return; }
   if (G.tablero[k]) return;
   if (sel === null) { toast('Primero elegí una ficha de abajo'); return; }
@@ -377,10 +404,55 @@ $('swap').onclick = () => {
 };
 $('pass').onclick = () => { if (confirm('¿Pasás el turno?')) { puestas.clear(); enviar({ t: 'pasar' }); } };
 $('play').onclick = () => { enviar({ t: 'jugar', fichas: nuevasActuales().map(({ id, r, c, l }) => ({ id, r, c, l })) }); };
-$('noVale').onclick = () => {
-  const u = G.ultima; if (!u) return;
-  if (confirm(`¿${u.palabras.map((p) => p.w).join(', ')} no vale? ${jug(u.id).nombre} levanta las fichas y pierde el turno.`)) enviar({ t: 'novale' });
-};
+$('lastTxt').addEventListener('click', (e) => { const b = e.target.closest('button[data-w]'); if (b) mostrarSignificados([b.dataset.w]); });
+
+// significados
+function palabrasEn(k) {
+  const r0 = Math.floor(k / N), c0 = k % N, out = [];
+  for (const [dr, dc] of [[0, 1], [1, 0]]) {
+    let r = r0, c = c0;
+    while (r - dr >= 0 && c - dc >= 0 && G.tablero[(r - dr) * N + c - dc]) { r -= dr; c -= dc; }
+    let w = '';
+    while (r < N && c < N && G.tablero[r * N + c]) { w += G.tablero[r * N + c].l; r += dr; c += dc; }
+    if (w.length >= 2) out.push(w);
+  }
+  return out;
+}
+function pedirSignificado(w) {
+  if (!significados[w]) {
+    significados[w] = fetch('/api/cruzadas/significado?w=' + encodeURIComponent(w)).then((r) => r.json())
+      .catch(() => ({ entradas: [], error: 'No pude conectarme.' }));
+    significados[w].then((d) => { if (d.error) delete significados[w]; });
+  }
+  return significados[w];
+}
+function htmlDefs(defs) {
+  return '<ol>' + defs.map((d) => `<li><span class="cat">${esc(d.cat)}</span>${esc(d.txt)}${d.ambito || d.uso ? `<small>${esc([d.ambito, d.uso].filter(Boolean).join(' · '))}</small>` : ''}</li>`).join('') + '</ol>';
+}
+async function mostrarSignificados(palabras) {
+  if (!palabras.length) return;
+  const box = $('defs');
+  box.innerHTML = palabras.map((w) => `<section data-w="${esc(w)}"><h3>${esc(w)}</h3><p class="status">Buscando…</p></section>`).join('');
+  $('defSheet').classList.add('on');
+  await Promise.all(palabras.map(async (w) => {
+    const d = await pedirSignificado(w);
+    const sec = box.querySelector(`section[data-w="${w}"]`);
+    if (!sec) return;
+    const lower = w.toLowerCase();
+    let html = '';
+    if (d.entradas && d.entradas.length) {
+      for (const e of d.entradas) {
+        html += `<h3>${esc(w)}${e.palabra !== lower ? `<small>(${esc(e.palabra)})</small>` : ''}</h3>${htmlDefs(e.defs)}`;
+        if (e.base) html += `<div class="base"><h3 style="font-size:19px">${esc(e.base.palabra)}</h3>${htmlDefs(e.base.defs)}</div>`;
+      }
+    } else html = `<h3>${esc(w)}</h3><p class="status">${esc(d.error || 'No encontré el significado en Wikcionario, pero está en el diccionario del juego.')}</p>`;
+    const t = (d.entradas && d.entradas[0] && d.entradas[0].palabra) || lower;
+    html += `<p class="links"><a href="https://es.wiktionary.org/wiki/${encodeURIComponent(t)}" target="_blank" rel="noopener">Wikcionario</a><a href="https://dle.rae.es/${encodeURIComponent(t)}" target="_blank" rel="noopener">RAE</a></p>`;
+    sec.innerHTML = html;
+  }));
+}
+$('defClose').onclick = () => $('defSheet').classList.remove('on');
+$('defSheet').addEventListener('click', (e) => { if (e.target === $('defSheet')) $('defSheet').classList.remove('on'); });
 $('zoomBtn').onclick = () => { zoom = !zoom; render(); };
 
 // comodín

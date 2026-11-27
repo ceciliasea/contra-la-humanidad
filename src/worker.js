@@ -2,6 +2,7 @@
 // La API es mínima: GET /api/state, POST /api/set {path, data} y un WebSocket en /api/ws que avisa cada cambio.
 import { DurableObject } from 'cloudflare:workers';
 export { Crucigrama } from './cruzadas.js';
+import { significadoHTTP } from './significados.js';
 
 const PATH_OK = /^partidas\/viaje(\/(manos|jugadas)\/(Lore|Juji|Ceci))?$/;
 const MAX_BODY = 20000;
@@ -47,8 +48,9 @@ export class Mesa extends DurableObject {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/cruzadas/significado') return significadoHTTP(req, ctx);
     if (url.pathname === '/api/cruzadas/ws') {
       const sala = (url.searchParams.get('sala') || 'viaje').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || 'viaje';
       return env.CRUCIGRAMA.get(env.CRUCIGRAMA.idFromName(sala)).fetch(req);

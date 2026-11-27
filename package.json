@@ -1,6 +1,12 @@
 {
   "name": "contra-la-humanidad",
   "private": true,
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
-  "devDependencies": { "wrangler": "^4" }
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "an-array-of-spanish-words": "^2.0.0",
+    "wrangler": "^4"
+  }
 }
