@@ -73,6 +73,23 @@ export async function buscarSignificado(palabra) {
     if (defs.length) e.base = { palabra: lema, defs };
     break;
   }
+  // Verbo con pronombres pegados (decime, dámelo): mostramos el verbo.
+  if (!entradas.length) {
+    const m = w.match(/(me|te|se|nos)(lo|la|los|las|le|les)$/) || w.match(/(me|te|se|le|les|lo|la|los|las|nos)$/);
+    const r = m && w.slice(0, -m[0].length);
+    if (r && r.length >= 2) {
+      const cands = /(ar|er|ir|ndo)$/.test(r) ? [r] : /[aei]$/.test(r) ? [r + 'r', r] : [r];
+      for (const c of cands) {
+        const defs = await definiciones(c).catch(() => []);
+        if (!defs.length) continue;
+        const e = { palabra: c, defs };
+        const flex = defs.find(esFlexion), lema = flex && lemaDe(flex);
+        if (lema && lema !== c) { const d2 = await definiciones(lema).catch(() => []); if (d2.length) e.base = { palabra: lema, defs: d2 }; }
+        entradas.push(e);
+        break;
+      }
+    }
+  }
   return { palabra: w, entradas };
 }
 
@@ -80,7 +97,7 @@ export async function significadoHTTP(req, ctx) {
   const url = new URL(req.url);
   const w = (url.searchParams.get('w') || '').toLowerCase().replace(/[^a-zñ]/g, '').slice(0, 15);
   if (w.length < 2) return Response.json({ error: 'Palabra inválida' }, { status: 400 });
-  const clave = new Request('https://cache.local/significado/v2/' + encodeURIComponent(w));
+  const clave = new Request('https://cache.local/significado/v3/' + encodeURIComponent(w));
   const cache = caches.default;
   const guardado = await cache.match(clave);
   if (guardado) return guardado;
