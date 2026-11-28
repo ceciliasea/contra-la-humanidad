@@ -18,8 +18,13 @@ export class Crucigrama extends DurableObject {
     });
   }
 
-  vacio(jugadores, gen) {
-    return { fase: 'sala', jugadores, turno: 0, tablero: Array(N * N).fill(null), bolsa: [], atriles: {}, ultima: null, pases: 0, log: [], gen: gen + 1, sig: Math.max(0, ...jugadores.map((j) => Number(j.id.slice(1)))) + 1 };
+  vacio(jugadores, gen, arranco = null) {
+    return { arranco, fase: 'sala', jugadores, turno: 0, tablero: Array(N * N).fill(null), bolsa: [], atriles: {}, ultima: null, pases: 0, log: [], gen: gen + 1, sig: Math.max(0, ...jugadores.map((j) => Number(j.id.slice(1)))) + 1 };
+  }
+
+  proxima() {
+    const g = this.g, i = g.jugadores.findIndex((j) => j.id === g.arranco);
+    return i < 0 ? null : g.jugadores[(i + 1) % g.jugadores.length].id;
   }
 
   guardar() { return this.ctx.storage.put('juego', this.g); }
@@ -30,7 +35,7 @@ export class Crucigrama extends DurableObject {
     const g = this.g, yo = this.jugadorDe(pid);
     return {
       t: 'estado',
-      fase: g.fase, gen: g.gen, turno: g.turno, tablero: g.tablero, bolsa: g.bolsa.length, pases: g.pases,
+      fase: g.fase, gen: g.gen, proxima: this.proxima(), turno: g.turno, tablero: g.tablero, bolsa: g.bolsa.length, pases: g.pases,
       jugadores: g.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, color: j.color, puntos: j.puntos, fichas: (g.atriles[j.pid] || []).length })),
       yo: yo ? yo.id : null,
       atril: yo ? g.atriles[pid] || [] : [],
@@ -124,7 +129,15 @@ export class Crucigrama extends DurableObject {
       g.jugadores = g.jugadores.filter((j) => j !== yo);
     } else if (m.t === 'empezar' && g.fase === 'sala') {
       if (g.jugadores.length < 2) return this.error(ws, 'Hacen falta por lo menos dos jugadoras.');
-      for (let i = g.jugadores.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [g.jugadores[i], g.jugadores[k]] = [g.jugadores[k], g.jugadores[i]]; }
+      // Primera partida: orden al azar. Después rota: arranca la que seguía a la que arrancó la vez anterior.
+      const prev = g.jugadores.findIndex((j) => j.id === g.arranco);
+      if (prev < 0) {
+        for (let i = g.jugadores.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [g.jugadores[i], g.jugadores[k]] = [g.jugadores[k], g.jugadores[i]]; }
+      } else {
+        const corte = (prev + 1) % g.jugadores.length;
+        g.jugadores = [...g.jugadores.slice(corte), ...g.jugadores.slice(0, corte)];
+      }
+      g.arranco = g.jugadores[0].id;
       g.bolsa = armarBolsa();
       g.atriles = {};
       for (const j of g.jugadores) { j.puntos = 0; g.atriles[j.pid] = []; this.robar(j.pid, ATRIL); }
@@ -180,7 +193,7 @@ export class Crucigrama extends DurableObject {
       if (g.pases >= g.jugadores.length * 2) this.terminar(null); else this.pasarTurno();
     } else if (m.t === 'nueva') {
       if (g.fase === 'jugando' && m.seguro !== true) return;
-      this.g = this.vacio(g.jugadores.map((j) => ({ ...j, puntos: 0 })), g.gen);
+      this.g = this.vacio(g.jugadores.map((j) => ({ ...j, puntos: 0 })), g.gen, g.arranco);
     } else return;
 
     await this.guardar();

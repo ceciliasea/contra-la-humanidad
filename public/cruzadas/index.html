@@ -284,7 +284,7 @@ function renderSala() {
   $('lobbyList').innerHTML = G.jugadores.map((j) => `<span><i style="background:${j.color}"></i>${esc(j.nombre)}${j.id === G.yo ? ' (vos)' : ''}</span>`).join('') || '<span>Nadie todavía</span>';
   const n = G.jugadores.length;
   $('startBtn').disabled = n < 2 || !G.yo;
-  $('lobbyNote').textContent = !G.yo && nombre ? 'La sala está llena (máximo 4).' : n < 2 ? 'Hacen falta por lo menos dos. Mandales el link.' : `Son ${n}. Hasta 4 pueden jugar.`;
+  $('lobbyNote').textContent = !G.yo && nombre ? 'La sala está llena (máximo 4).' : n < 2 ? 'Hacen falta por lo menos dos. Mandales el link.' : `Son ${n}. Hasta 4 pueden jugar. ` + (G.proxima ? `Esta vez arranca ${jug(G.proxima).nombre}.` : 'Quién arranca se sortea.');
 }
 
 function nuevasActuales() {
