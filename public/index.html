@@ -63,6 +63,14 @@ body.mesa .note.big{font-size:22px}
 .mlist .white{font-size:clamp(18px,2.2vw,24px);font-weight:700;padding:18px 18px 40px}
 .white .hl{font-weight:900;background:var(--accent);padding:0 3px;border-radius:3px}
 .who .mesaBtn{background:#111;color:#fff;font-size:19px}
+.rules{position:fixed;inset:0;background:var(--bg);overflow-y:auto;display:none;z-index:6}
+.rules.on{display:block}
+.rbox{max-width:640px;margin:0 auto;padding:24px 18px 48px}
+.rbox h2{font-size:32px;font-weight:900;line-height:1.05;margin:0 0 8px}
+.rbox h3{font-size:19px;font-weight:800;margin:22px 0 6px;color:var(--accent)}
+.rbox ol,.rbox ul{padding-left:22px;margin:0}.rbox li{margin:6px 0}
+.who .ghost{min-height:48px;font-size:17px;background:transparent;color:var(--ink);box-shadow:none}
+body.mesa .rbox{font-size:19px}
 @media (prefers-reduced-motion:reduce){.white{transition:none}}
 </style>
 </head>
@@ -76,13 +84,47 @@ body.mesa .note.big{font-size:22px}
   <p class="msg" id="msg" role="status"></p>
 </main>
 
+<div class="rules" id="rules" role="dialog" aria-modal="true" aria-labelledby="rulesT">
+  <div class="rbox">
+    <h2 id="rulesT">Cómo se juega</h2>
+    <h3>Antes de empezar</h3>
+    <ol>
+      <li>Abran el link en los tres celus. Cada una toca su nombre: Lore, Juji o Ceci.</li>
+      <li><b>iPad opcional.</b> Si lo tienen, ábranlo con el mismo link y toquen <i>Soy la mesa</i>. Muestra la carta negra en grande, los puntos y las respuestas para leer entre todas. Si no hay iPad se juega igual: todo aparece también en los celus.</li>
+      <li>Una toca <i>Empezar partida</i>. A cada una le tocan 7 cartas blancas, que solo ve en su celu.</li>
+    </ol>
+    <h3>Cada ronda</h3>
+    <ol>
+      <li><b>La jueza</b> (resaltada en amarillo en el marcador) lee la carta negra en voz alta. Esa ronda no juega. Le toca a una distinta cada ronda.</li>
+      <li><b>Las otras dos</b> eligen la carta blanca que mejor (o peor) complete la frase y tocan <i>Jugar</i>. Antes de jugar ven cómo queda la frase. Si la carta dice <i>Elegí 2</i>, se tocan dos cartas en orden: la 1 va en el primer espacio y la 2 en el segundo.</li>
+      <li><b>La Tía Chuchi</b>, la tía del grupo de WhatsApp, tira una carta al azar. Juega sola, siempre.</li>
+      <li>Cuando jugaron las dos, aparecen las tres respuestas mezcladas, sin nombre. La jueza las lee en voz alta, toca la que más la hizo reír y confirma con <i>Esta gana</i>.</li>
+      <li>La ganadora suma un punto y se ve quién jugó cada carta. Si gana la Tía, todas al rincón de la vergüenza.</li>
+      <li>Cualquiera toca <i>Siguiente ronda</i>. Las cartas que jugaron se reponen solas.</li>
+    </ol>
+    <h3>Menú</h3>
+    <ul>
+      <li><b>Saltear ronda:</b> cambia la carta negra si no le gusta a nadie (hacerlo antes de que jueguen).</li>
+      <li><b>Cambiar de jugadora o usar como mesa:</b> por si alguien tocó el nombre equivocado.</li>
+      <li><b>Nueva partida:</b> mezcla todo de nuevo y pone los puntos en cero. Hay que tocarlo dos veces.</li>
+    </ul>
+    <h3>Si algo falla</h3>
+    <ul>
+      <li>Si se cortó la señal o se bloqueó el celu, recarguen la página: la partida y las cartas de cada una quedan guardadas.</li>
+      <li>En el iPad, pongan Ajustes &gt; Pantalla y brillo &gt; Bloqueo automático en <i>Nunca</i> mientras juegan.</li>
+      <li>Gana la que llegue primero a los puntos que acuerden (por ejemplo 7), o la que tenga más cuando se termine el vino.</li>
+    </ul>
+    <button type="button" class="go" id="rClose">Entendido, a jugar</button>
+  </div>
+</div>
+
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menú">
   <div>
-    <button type="button" id="mWho">Cambiar de jugadora</button>
+    <button type="button" id="mWho">Cambiar de jugadora o usar como mesa</button>
     <button type="button" id="mSkip">Saltear ronda (otra carta negra)</button>
     <button type="button" class="danger" id="mNew">Nueva partida (borra los puntos)</button>
     <button type="button" id="mClose">Cerrar</button>
-    <p id="mRules" style="font-size:14px;margin:6px 0 0">Cómo se juega: cada ronda una es la jueza y lee la carta negra. Las otras dos eligen su carta blanca más zarpada. La Tía Chuchi del grupo de WhatsApp tira una carta al azar. La jueza elige la ganadora, que suma un punto. Si gana la Tía, todas al rincón de la vergüenza.</p>
+    <button type="button" id="mRules">Cómo se juega</button>
   </div>
 </div>
 
@@ -183,23 +225,24 @@ const W = [
 ];
 
 // Mini-base de datos en vivo sobre el Worker de Cloudflare: guarda en /api/set y escucha cambios por WebSocket.
-function makeDb(){
+function makeDb(getRole, onMesas){
   const docs = {}, subs = {};
   let ready = false, ws = null, retry = 500;
   const snap = p => { const d = docs[p]; return { id: p.split('/').pop(), exists: d != null, data: () => d, metadata: { fromCache: !ready, hasPendingWrites: false } }; };
   const emit = p => (subs[p] || []).forEach(f => f(snap(p)));
   const applyAll = all => { ready = true; const keys = new Set([...Object.keys(docs), ...Object.keys(all)]); for (const k in docs) delete docs[k]; Object.assign(docs, all); keys.forEach(emit); Object.keys(subs).forEach(k => keys.has(k) || emit(k)); };
   async function pull(){ try { const r = await fetch('/api/state', { cache: 'no-store' }); if (r.ok) applyAll((await r.json()).docs); } catch (e) {} }
+  function sendRole(){ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ rol: getRole() === 'Mesa' ? 'mesa' : 'celu' })); }
   function connect(){
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws'); } catch (e) { return setTimeout(connect, retry); }
-    ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.docs) applyAll(m.docs); else if (m.path) { if (m.data == null) delete docs[m.path]; else docs[m.path] = m.data; emit(m.path); } };
-    ws.onopen = () => { retry = 500; };
-    ws.onclose = () => { ws = null; retry = Math.min(retry * 2, 8000); setTimeout(connect, retry); };
+    ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.mesas != null) onMesas(m.mesas); if (m.docs) applyAll(m.docs); else if (m.path) { if (m.data == null) delete docs[m.path]; else docs[m.path] = m.data; emit(m.path); } };
+    ws.onopen = () => { retry = 500; sendRole(); };
+    ws.onclose = () => { ws = null; onMesas(0); retry = Math.min(retry * 2, 8000); setTimeout(connect, retry); };
   }
   connect(); pull();
   setInterval(pull, 12000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); if (!ws) connect(); } });
-  return { doc: path => ({ path,
+  return { sendRole, doc: path => ({ path,
     get: async () => snap(path),
     set: async data => {
       const r = await fetch('/api/set', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path, data }) }).catch(() => null);
@@ -235,7 +278,7 @@ function fill(text, ids, cls){
   return parts.map((p, i) => esc(p) + (i < parts.length - 1 ? (low(p, i) || '<span class="blank"></span>') : '')).join('');
 }
 
-let handLoaded = false, db = null, me = null, game = null, hand = null, plays = {}, sel = [], choice = null, busy = false, loaded = false;
+let mesaOn = false, handLoaded = false, db = null, me = null, game = null, hand = null, plays = {}, sel = [], choice = null, busy = false, loaded = false;
 try { me = localStorage.getItem('clh-me'); } catch (e) {}
 if (!PLAYERS.includes(me) && me !== MESA) me = null;
 
@@ -285,9 +328,10 @@ const nameOf = w => w === TIA ? TIA_NAME : w;
 function render(){
   document.body.classList.toggle('mesa', me === MESA);
   if (!me) {
-    app.innerHTML = `<p class="lede">Abran esto en los tres celus. Cada una toca su nombre.</p>
+    app.innerHTML = `<p class="lede">Abran este link en los tres celus y cada una toca su nombre. Si tienen un iPad o una tablet, pueden ponerlo en el medio como mesa: es opcional.</p>
       <div class="who">${PLAYERS.map(p => `<button type="button" data-me="${p}">Soy ${p}</button>`).join('')}
-      <button type="button" class="mesaBtn" data-me="${MESA}">Soy la mesa (iPad en el medio)</button></div>`;
+      <button type="button" class="mesaBtn" data-me="${MESA}">Soy la mesa (iPad en el medio, opcional)</button>
+      <button type="button" class="ghost" data-act="rules">Cómo se juega</button></div>`;
     return;
   }
   if (!db) {
@@ -305,7 +349,7 @@ function render(){
   const waiting = PLAYERS.filter(p => p !== jz && !cp[p]);
   const s = game.scores || {};
   let h = `<div class="score">${[...PLAYERS, TIA].map(p => `<div class="chip${p === me ? ' me' : ''}${p === jz ? ' jz' : ''}"><b>${s[p] || 0}</b>${p === TIA ? 'Tía Chuchi' : p}${p === jz ? ' · jueza' : ''}</div>`).join('')}</div>`;
-  h += `<p class="status">Ronda ${game.round + 1} · ${amJudge ? 'Sos la jueza: leé la carta en voz alta' : 'Jueza: ' + jz}</p>`;
+  h += `<p class="status">Ronda ${game.round + 1} · ${amJudge ? 'Sos la jueza: leé la carta en voz alta' : 'Jueza: ' + esc(jz)}${me !== MESA ? (mesaOn ? ' · Con iPad en la mesa' : ' · Sin iPad') : ''}</p>`;
 
   const win = game.phase === 'resultado' ? game.win : null;
   if (me === MESA) return renderMesa(h, bt, pick, cp, waiting, jz, win);
@@ -318,7 +362,7 @@ function render(){
     h += `<button class="go" type="button" data-act="next">Siguiente ronda</button>`;
   } else if (!waiting.length) {
     const cs = candidates(pick);
-    h += `<div class="note">${amJudge ? 'Tocá la que más te hizo reír y confirmá.' : `${esc(jz)} está eligiendo…`}</div>`;
+    h += `<div class="note">${amJudge ? (mesaOn ? 'Leelas en voz alta (también están en el iPad), tocá la que más te hizo reír y confirmá.' : 'Leelas en voz alta, tocá la que más te hizo reír y confirmá.') : `${esc(jz)} está eligiendo…`}</div>`;
     h += `<div class="list">${cs.map((c, i) => `<button type="button" class="white${choice && choice.who === c.who ? ' sel' : ''}" ${amJudge ? `data-cand="${i}"` : 'disabled'}>${c.cards.map(x => esc(W[x])).join(' / ')}</button>`).join('')}</div>`;
     if (amJudge) h += `<button class="go" type="button" data-act="crown" ${choice ? '' : 'disabled'}>Esta gana</button>`;
   } else if (amJudge) {
@@ -352,7 +396,7 @@ function renderMesa(h, bt, pick, cp, waiting, jz, win){
 
 app.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
-  if (t.dataset.me) { me = t.dataset.me; try { localStorage.setItem('clh-me', me); } catch (x) {} hand = null; render(); start(); return; }
+  if (t.dataset.me) { me = t.dataset.me; try { localStorage.setItem('clh-me', me); } catch (x) {} hand = null; render(); start(); if (db) db.sendRole(); return; }
   if (t.dataset.card != null) {
     const i = +t.dataset.card, pick = pickOf(B[blackId(game)]), k = sel.indexOf(i);
     if (k >= 0) sel.splice(k, 1); else { if (sel.length >= pick) sel.shift(); sel.push(i); }
@@ -360,6 +404,7 @@ app.addEventListener('click', e => {
   }
   if (t.dataset.cand != null) { choice = candidates(pickOf(B[blackId(game)]))[+t.dataset.cand]; render(); return; }
   const act = t.dataset.act;
+  if (act === 'rules') openRules();
   if (act === 'new') newGame();
   if (act === 'play') {
     const cards = sel.map(i => hand.hand[i]);
@@ -384,11 +429,15 @@ app.addEventListener('click', e => {
   }
 });
 
+const rulesEl = $('rules');
+const openRules = () => { sheet.classList.remove('on'); rulesEl.classList.add('on'); rulesEl.scrollTop = 0; $('rClose').focus({ preventScroll: true }); };
+$('mRules').onclick = openRules;
+$('rClose').onclick = () => rulesEl.classList.remove('on');
 const sheet = $('sheet');
 $('menuBtn').onclick = () => sheet.classList.add('on');
 $('mClose').onclick = () => sheet.classList.remove('on');
 sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove('on'); };
-$('mWho').onclick = () => { me = null; try { localStorage.removeItem('clh-me'); } catch (x) {} sheet.classList.remove('on'); render(); };
+$('mWho').onclick = () => { me = null; if (db) db.sendRole(); try { localStorage.removeItem('clh-me'); } catch (x) {} sheet.classList.remove('on'); render(); };
 $('mSkip').onclick = () => { sheet.classList.remove('on'); if (game && game.phase === 'jugando') { const g = JSON.parse(JSON.stringify(game)); g.skip = (g.skip || 0) + 1; write(() => gRef().set(g)); } };
 let armed = false;
 $('mNew').onclick = () => {
@@ -418,7 +467,7 @@ function start(){
 
 render();
 (async () => {
-  db = makeDb(); render(); start();
+  db = makeDb(() => me, n => { if (mesaOn !== n > 0) { mesaOn = n > 0; render(); } }); render(); start();
 })();
 }
 </script>

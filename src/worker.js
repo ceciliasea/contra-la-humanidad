@@ -11,6 +11,10 @@ export class Mesa extends DurableObject {
     return Object.fromEntries(all);
   }
 
+  mesas(except) {
+    return this.ctx.getWebSockets().filter(ws => ws !== except && (ws.deserializeAttachment() || {}).rol === 'mesa').length;
+  }
+
   broadcast(msg) {
     const text = JSON.stringify(msg);
     for (const ws of this.ctx.getWebSockets()) { try { ws.send(text); } catch (e) {} }
@@ -22,7 +26,8 @@ export class Mesa extends DurableObject {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Esperaba WebSocket', { status: 426 });
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
-      server.send(JSON.stringify({ docs: await this.docs() }));
+      server.serializeAttachment({ rol: 'celu' });
+      server.send(JSON.stringify({ docs: await this.docs(), mesas: this.mesas() }));
       return new Response(null, { status: 101, webSocket: client });
     }
     if (url.pathname === '/api/state') return Response.json({ docs: await this.docs() }, { headers: { 'cache-control': 'no-store' } });
@@ -41,8 +46,19 @@ export class Mesa extends DurableObject {
     return new Response('No encontrado', { status: 404 });
   }
 
-  webSocketMessage() {}
-  webSocketClose(ws, code) { try { ws.close(code, 'chau'); } catch (e) {} }
+  // Cada aparato avisa si es celu o mesa (iPad); así los celus saben si hay iPad en el medio.
+  webSocketMessage(ws, msg) {
+    let m; try { m = JSON.parse(msg); } catch (e) { return; }
+    if (m && (m.rol === 'mesa' || m.rol === 'celu')) {
+      ws.serializeAttachment({ rol: m.rol });
+      this.broadcast({ mesas: this.mesas() });
+    }
+  }
+  webSocketClose(ws, code) {
+    try { ws.close(code, 'chau'); } catch (e) {}
+    this.broadcast({ mesas: this.mesas(ws) });
+  }
+  webSocketError(ws) { this.broadcast({ mesas: this.mesas(ws) }); }
 }
 
 export default {
