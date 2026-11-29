@@ -71,6 +71,10 @@ body.mesa .note.big{font-size:22px}
 .rbox ol,.rbox ul{padding-left:22px;margin:0}.rbox li{margin:6px 0}
 .who .ghost{min-height:48px;font-size:17px;background:transparent;color:var(--ink);box-shadow:none}
 body.mesa .rbox{font-size:19px}
+.clave{display:grid;gap:10px;margin-top:8px}
+.clave label{font-weight:800}
+.clave input{font:inherit;font-size:20px;padding:12px 14px;border-radius:12px;border:0;min-height:52px;color:#111;background:#fff}
+.clave input:focus-visible{outline:3px solid var(--accent)}
 @media (prefers-reduced-motion:reduce){.white{transition:none}}
 </style>
 </head>
@@ -138,92 +142,10 @@ const TIA_NAME = 'la Tía Chuchi';
 const HAND = 7;
 const ROOT = 'partidas/viaje';
 
-const B = [
-"¿Qué tiene Juji en la cartera que no quiere que veamos?",
-"A los 43 descubrí que me calienta ___.",
-"Mi ginecóloga me miró a los ojos y me dijo: “Lo que vos tenés es ___”.",
-"En el viaje de egresados a Bariloche aprendí todo sobre ___.",
-"Lo que más extraño de los 90: ___.",
-"¿Qué me pasó en la perimenopausia que nadie me avisó?",
-"Cris Morena prepara una nueva tira juvenil sobre ___.",
-"Lore no lo admite, pero se toca pensando en ___.",
-"La nueva dieta de Instagram: comer solamente ___ y llorar.",
-"___: la razón por la que me echaron del grupo de madres del cole.",
-"Mi ex me escribió a las 3 AM. Solo decía: “___”.",
-"El zumbido de MSN que me cambió la vida: ___.",
-"¿Qué hay en la carpeta oculta del celu de Ceci?",
-"Mi primer chape fue en el Sábado Bus, con ___.",
-"Lo único que me sostiene emocionalmente en este viaje: ___.",
-"Con el corralito perdí los ahorros pero gané ___.",
-"Nuevo match en Tinder: hombre de 52, divorciado, busca ___.",
-"A esta edad, la previa es ___ y la fiesta es ___.",
-"Lo único que aprieto más que el glúteo en pilates es ___.",
-"Mamá, no te asustes, pero estoy saliendo con ___.",
-"___: el nuevo succionador de clítoris.",
-"Antes el sexo era ___. Ahora es ___.",
-"El secreto de Mirtha para llegar a los 100: ___.",
-"Me hice un tatuaje en la lumbar en 2004. Dice: “___”.",
-"Lo que mi hija adolescente encontró en mi mesita de luz: ___.",
-"Shakira, versión 43: “Las mujeres ya no lloran, las mujeres ___”.",
-"Lo que pasa en este viaje se queda en este viaje, sobre todo ___.",
-"¿Qué es eso que se escucha en la habitación de al lado?",
-"Juji confesó que en el viaje de egresados ___.",
-"Mi terapeuta me cobra en dólares por escucharme hablar de ___.",
-"Querido diario íntimo, 1997: hoy ___ y no pude dormir.",
-"Fotolog, 2005: “¡Firmen! ___ ♥ besos a todas”.",
-"El grupo de WhatsApp de la familia está prendido fuego por ___.",
-"La nueva fragancia de Kosiuko huele a ___.",
-"Lo que nunca le voy a contar a mi marido: ___.",
-"Pedí ___ por Mercado Libre y me llegó ___.",
-"Mi piso pélvico no volvió a ser el mismo después de ___.",
-"Llegué a los 43 y ahora mi plan de viernes es ___.",
-"La verdadera razón del ajuste: ___.",
-"¿Por qué el auto tiene olor a ___?",
-"Ceci, con tres fernets encima, siempre termina hablando de ___.",
-"Señal inequívoca de que tenés más de 40: ___.",
-"El chongo me pidió que le dijera cosas sucias y le dije: “___”.",
-"Tinelli presenta: Bailando por ___.",
-"Lo que aprendí mirando Floricienta: ___.",
-"Me desperté con ___ en la cama y sin ningún recuerdo.",
-"Estornudé y ___.",
-"Los Simuladores tienen un nuevo operativo: ___.",
-"A los 15 creía que a los 43 iba a tener ___. Tengo ___.",
-"Mi abuela decía que una dama nunca ___.",
-"La nueva canción de Arjona habla de ___.",
-"Lo que realmente pasó en el baño de Pachá en el '99: ___.",
-"Volvió Chiquititas y ahora el hogar es para ___.",
-"¿Cuál fue el verdadero motivo del divorcio?",
-"Mi vibrador dura más que ___.",
-"Moria lo diría así: “___, ¡y que se mueran de envidia!”.",
-"El nuevo emprendimiento de mi amiga: ___ artesanal.",
-"No voy a la reunión de ex alumnas porque ___.",
-"Para el próximo viaje, Lore propone ___.",
-"Me depilé para ___ y valió la pena.",
-"Nada dice “te amo” como ___.",
-"Rebelde Way 2026: los del Elite Way ahora sufren por ___.",
-"Hice un curso online de ___ y ahora soy coach.",
-"Me bajé una app para ___, pero era otra cosa.",
-"El médico me dijo que tengo que dejar ___. No dijo nada de ___.",
-"Mi nuevo fetiche: ___.",
-"El primer sofocón me agarró en el medio de ___.",
-"A las 4 AM de este viaje, alguien va a terminar ___.",
-"Lo que escondía debajo del colchón en el '98: ___.",
-"___. Así fue como perdí la virginidad.",
-"Juji, Lore y Ceci fundan una secta. El ritual principal: ___.",
-"El kit de supervivencia de una mujer de 43: ___ y ___.",
-"En el Telo de Panamericana me ofrecieron ___.",
-"Lo que más me excita de un hombre: que sepa ___.",
-"La Tía Chuchi mandó al grupo una cadena sobre ___.",
-"Mi hijo me dijo “boomer” cuando me vio ___.",
-"¿Qué tiene un hombre de 50 en el monopatín eléctrico?",
-"Volví a Tinder y lo primero que vi fue ___.",
-"Lo que me tiene despierta a las 4 de la mañana: ___.",
-"Mis vecinos llamaron a la policía por ___."
-];
-
-const W = [
-"Un audio de siete minutos de tu tía.","El dólar blue.","Un sofocón en el medio del sexo.","Un succionador de clítoris en 12 cuotas sin interés.","Hacerse pis de risa. Literalmente.","El zumbido de MSN.","Un Nokia 1100 con el jueguito de la viborita.","Un póster de Leonardo DiCaprio en Titanic.","El chongo del gimnasio.","Un ex que te sigue mirando las historias.","Fernet con Coca en botella cortada.","La faja colombiana.","Ozempic trucho.","La colonoscopía de los 45.","Una fiesta swinger en Nordelta.","Un vibrador que suena como licuadora.","Chiquititas.","Rebelde Way, pero con artrosis.","Un tatuaje tribal en la lumbar.","El corralito.","Un cacerolazo en bombacha.","El uno a uno.","El primer marido.","La psicóloga que también atiende a tu ex.","El grupo de madres del cole.","La mamá del cole que vende cosméticos por catálogo y no te suelta.","Lubricante sabor dulce de leche.","Bótox en las patas de gallo.","El pelito de la pera que aparece de un día para el otro.","Pilates reformer a las 7 AM.","Jugar al pádel con el marido de otra.","Un trío que no salió como en las películas.","Mandar nudes con flash.","Mandar nudes al grupo de la familia.","Una pija chiquita pero con mucha autoestima.","Un hombre que dice “yo te ayudo en casa”.","Un chabón de 50 en monopatín eléctrico.","Un tipo que te explica tu propio orgasmo.","Fingir el orgasmo para poder irte a dormir.","El tacto rectal que le recomendó el urólogo a mi marido.","Juji en tanga.","Lore llorando en el baño del boliche.","Ceci explicando criptomonedas con tres fernets encima.","Las tetas de Juji antes de la lactancia.","El pasado oscuro de Ceci en Fotolog.","Lore bailando axé con coreografía completa.","Juji pidiendo “la última” a las 5 de la mañana.","Ceci roncando como un tractor.","Un perineo hecho pelota.","Ejercicios de Kegel en la fila del banco.","Una bombacha de algodón talle abuela.","Una tanga hilo dental que te parte al medio.","Sacarse el corpiño al llegar a casa: el verdadero orgasmo.","Mi último orgasmo, en 2019.","Coger con las medias puestas.","Rodillas que crujen en cuatro patas.","La lumbalgia después de una noche de pasión.","Un pibe de 28 que te dice “mami”.","Un pie en los huevos, pero a pedido.","Tinder a los 43.","Un match de Tinder que resultó ser el papá de un compañero de tu hijo.","Tu hijo adolescente diciéndote “boomer”.","Una suegra que opina.","La suegra en tanga en la pileta.","El vecino que corta el pasto en cuero.","El profe de educación física de quinto año.","Llorar en el recital de los Backstreet Boys.","Chayanne moviendo la pelvis.","Luis Miguel en bata.","Las bombachas que le tiraban a Sandro.","Una cámara oculta de Videomatch.","Barbies decapitadas.","Un Tamagotchi muerto de hambre.","Un cibercafé con olor a pata.","Un CD trucho de Ricardo Arjona.","Una cadena de mail que si no reenviás te morís.","Llamar a una vidente al 0-600.","Un walkman con las pilas mordidas.","Jeans tiro bajo con la tanga afuera.","Las cejas finitas del 2003.","Brillito labial con olor a frutilla.","Zapatillas con plataforma tipo Spice Girls.","Una remera Kosiuko.","La musculosa de Ona Saez.","Una pashmina en la cabeza en Punta del Este.","El Sábado Bus.","Un chape en la fiesta de egresados con el primo de una amiga.","El primer novio que tenía moto.","La mamá de tu novio de la secundaria.","Un orgasmo con el lavarropas en centrifugado.","El chorro del bidet, la primera amiga.","El clítoris, gran desconocido para el hombre argentino.","Un hombre que busca el clítoris con Google Maps.","Pedirle a Alexa música para coger y que ponga a Arjona.","Un cartón de vino Termidor.","Un Uber a las 6 AM con el rímel corrido.","El remisero que te cuenta su divorcio.","Un telo sobre Panamericana.","Las sábanas del telo. Mejor no pensarlo.","El espejo en el techo del telo.","Un mail de ARCA que dice “Intimación”.","Monotributo categoría A.","El marido que se duerme en el sillón viendo fútbol.","Llorar con el penal de Montiel.","La Scaloneta.","Un asado que arranca a las 3 de la tarde y termina a las 11 de la noche.","El tío que hace chistes verdes en el asado.","Un mate lavado que nadie se anima a cambiar.","Un Guaymallén de dulce de leche.","Una milanesa del tamaño de un plato.","Mirtha preguntándote si estás embarazada.","Ricardo Fort gritando “¡Maiameee!”.","Moria Casán sin filtro.","Llamar a Susana y ganarte un 0 km.","Natalia Oreiro bailando con el pelo batido.","La canción de Patito Feo en loop.","Fantasear con Ricardo Darín.","Una novela de Pol-ka con muchas escenas en la cama.","Una cuponera de depilación definitiva.","Cera caliente en el cavado profundo.","La depiladora que no tiene piedad.","El bigote que me salió con las hormonas.","Las canas de abajo. Sí, de abajo.","La menopausia.","Sofocones a las 4 AM.","Insomnio, ansiedad y un frasco de melatonina.","Un Rivotril partido a la mitad.","Una copa de vino a las 11 de la mañana porque “estamos de viaje”.","Colágeno hidrolizado.","Las arrugas del escote.","El cuello de pavo.","Abrir la cámara frontal sin querer.","Un filtro de Instagram que te saca 15 años.","Un hombre con más filtros que yo.","Un ginecólogo con las manos heladas.","El papanicolau.","Una ecografía transvaginal con el residente lindo.","La cartera de mamá: pañuelitos, caramelos Media Hora y un Rivotril.","Las doce cuotas sin interés.","Comprarse un consolador y que lo reciba el portero.","El encargado del edificio que sabe todo.","Un amante rugbier que se llama Juan Cruz.","Un rugbier que te habla de “valores”.","Hacer topless en Brasil a los 43.","Unas lolas operadas en cuotas.","Un garoto de Florianópolis.","Un brasilero que no habla español pero se entiende igual.","Una caipirinha de más.","Coger en la playa y tener arena hasta en el alma.","Un ataque de diarrea en plena ruta.","Hacer pis atrás de un arbusto en la Ruta 2.","Un gaucho bastante tentador.","Que en el aeropuerto te revisen la valija y encuentren el vibrador.","Esposas peludas de despedida de soltera.","Un stripper disfrazado de bombero.","Una despedida de soltera en lancha por el Tigre.","Una fiesta de divorcio, mucho mejor que el casamiento.","El divorcio, la mejor decisión de mi vida.","La cuota alimentaria que nunca llega.","Hijos que te piden plata por Mercado Pago.","Un adolescente encerrado en el baño hace 40 minutos.","Que tu hijo encuentre tu historial de búsqueda.","Porno en modo incógnito.","Porno para mujeres, que es casi todo charla.","Cincuenta sombras de Grey.","Un hombre que no encuentra nada en la heladera.","Cucharear.","Una foto de la pija que nadie pidió.","Una foto de la pija en baja resolución.","Sexo tántrico de tres horas. Me quiero ir.","Un retiro espiritual en Capilla del Monte.","Los extraterrestres del Uritorco.","Ayahuasca en un country de Pilar.","Constelaciones familiares.","Mercurio retrógrado.","Una amiga que se hizo coach ontológica.","Un multinivel de suplementos.","Hacer crossfit y contarlo todo el tiempo.","Comerse un choripán delante de una vegana.","Las hormonas.","El ciclo menstrual sincronizado de las tres.","Una copa menstrual rebalsada.","Ser la amiga que te sostiene el pelo en el boliche.","Volver del boliche con un solo zapato.","Un boliche de Costanera en 1999.","Un DJ de 50 años que se hace llamar DJ Fabi.","El trencito de carnaval carioca en un casamiento.","El cotillón de las 4 AM.","El tío borracho del casamiento.","El vals con el suegro.","Una motosierra.","Una docena de medialunas a precio de dólar.","Un plazo fijo.","Comprar dólares en una cueva de calle Florida.","Cruzar a Chile a comprar ropa.","Las tres juntas en un jacuzzi.","Hacer las paces con mi celulitis.","Un pedo vaginal en yoga.","Tirarse un pedo en la cama: señal de amor verdadero.","Una siesta de tres horas.","Quedarse dormida a las 22.","Pedir la cuenta a las 23 porque mañana madrugo.","Necesitar lentes para leer la carta del restaurante.","Que te digan “señora” en el súper.","Un pibe de 25 que te cede el asiento en el subte.","Coquetear con el chico del delivery.","Un kilo de helado de granizado comido llorando.","Un vibrador con bluetooth que se conectó al parlante del auto.","Juji haciendo twerking.","Lore mandando un audio al chat equivocado.","Ceci en topless en la playa.","Un chabón que todavía vive con la mamá.","El suelo pélvico.","Cerati sonando en el auto a las 3 AM.","Un pantalón de gimnasia Adidas con botones a los costados.","Un suéter atado a la cintura.","La Barbie con la que aprendí lo que era el sexo.","Un pucho a escondidas en el baño del colegio.","La monja de la secundaria.","Un retiro del colegio con guitarreada y chapes.","El picado de “Juego de la botella”.","Siete minutos en el placard.","Un forro vencido en la billetera desde 2008.","La pastilla del día después.","Un test de embarazo a los 43, por las dudas.","La ligadura de trompas.","La vasectomía que él no se quiere hacer.","Un marido que ronca.","Dormir en cuartos separados y ser feliz.","El chat de “Las de siempre” con 4.000 mensajes sin leer.","Stalkear a la nueva novia de tu ex.","La nueva novia de tu ex, que tiene 29.","Mi amante imaginario: el plomero.","El plomero, que vino y no arregló nada.","Una tarde de juegos de mesa que terminó en orgía.","Unas esposas de peluche oxidadas.","Un disfraz de enfermera sexy talle S.","Hacerse la dormida cuando él tiene ganas.","Un “¿estás despierta?” a las 2 AM.","Un hombre que dice “ya vengo” y se va a jugar al golf.","La crisis de los 40 de él: una moto.","Mi crisis de los 40: un instructor de salsa.","Un instructor de salsa llamado Yoel.","Una clase de pole dance y un esguince."
-];
+let B = [], W = [];
+let clave = '';
+try { clave = localStorage.getItem('clh-clave') || ''; } catch (e) {}
+const wt = i => W[((i % W.length) + W.length) % W.length] || '';
 
 // Mini-base de datos en vivo sobre el Worker de Cloudflare: guarda en /api/set y escucha cambios por WebSocket.
 function makeDb(getRole, onMesas){
@@ -232,10 +154,10 @@ function makeDb(getRole, onMesas){
   const snap = p => { const d = docs[p]; return { id: p.split('/').pop(), exists: d != null, data: () => d, metadata: { fromCache: !ready, hasPendingWrites: false } }; };
   const emit = p => (subs[p] || []).forEach(f => f(snap(p)));
   const applyAll = all => { ready = true; const keys = new Set([...Object.keys(docs), ...Object.keys(all)]); for (const k in docs) delete docs[k]; Object.assign(docs, all); keys.forEach(emit); Object.keys(subs).forEach(k => keys.has(k) || emit(k)); };
-  async function pull(){ try { const r = await fetch('/api/state', { cache: 'no-store' }); if (r.ok) applyAll((await r.json()).docs); } catch (e) {} }
+  async function pull(){ try { const r = await fetch('/api/state', { cache: 'no-store', headers: { 'x-clave': clave } }); if (r.ok) applyAll((await r.json()).docs); } catch (e) {} }
   function sendRole(){ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ rol: getRole() === 'Mesa' ? 'mesa' : 'celu' })); }
   function connect(){
-    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws'); } catch (e) { return setTimeout(connect, retry); }
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?clave=' + encodeURIComponent(clave)); } catch (e) { return setTimeout(connect, retry); }
     ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.mesas != null) onMesas(m.mesas); if (m.docs) applyAll(m.docs); else if (m.path) { if (m.data == null) delete docs[m.path]; else docs[m.path] = m.data; emit(m.path); } };
     ws.onopen = () => { retry = 500; sendRole(); };
     ws.onclose = () => { ws = null; onMesas(0); retry = Math.min(retry * 2, 8000); setTimeout(connect, retry); };
@@ -246,7 +168,7 @@ function makeDb(getRole, onMesas){
   return { sendRole, doc: path => ({ path,
     get: async () => snap(path),
     set: async data => {
-      const r = await fetch('/api/set', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path, data }) }).catch(() => null);
+      const r = await fetch('/api/set', { method: 'POST', headers: { 'content-type': 'application/json', 'x-clave': clave }, body: JSON.stringify({ path, data }) }).catch(() => null);
       if (!r || !r.ok) throw { code: 'unavailable' };
       docs[path] = data; emit(path);
     },
@@ -273,9 +195,11 @@ const judgeOf = g => PLAYERS[(g.round + g.first) % 3];
 
 function fill(text, ids, cls){
   const parts = text.split('___');
-  const ans = (ids || []).map(i => `<span class="${cls}">${esc(W[i].replace(/\.$/, ''))}</span>`);
+  const ans = (ids || []).map(i => `<span class="${cls}">${esc(wt(i).replace(/\.$/, ''))}</span>`);
   if (parts.length === 1) return esc(text) + (ans.length ? '<br><br>' + ans.join(' ') : '');
-  const low = (p, i) => /[a-záéíóúñ,] $/.test(p) && ids[i] != null && !/^(.[A-ZÁÉÍÓÚ]|(Juji|Lore|Ceci|Chayanne|Luis|Mirtha|Moria|Natalia|Ricardo|Cerati|Chiquititas|Rebelde|Ozempic|Cincuenta|Tinder|Mercurio|Las Barbies)\b)/.test(W[ids[i]]) ? `<span class="${cls}">${esc(W[ids[i]].charAt(0).toLowerCase() + W[ids[i]].slice(1).replace(/\.$/, ''))}</span>` : ans[i];
+  // En el medio de la frase va en minúscula, salvo que arranque con un nombre propio.
+  const common = w => /^(Un|Una|Unos|Unas|El|La|Los|Las|Lo|Que|Mi|Mis|Tu|Tus|Tres|Cuatro|Nueve|Dos|Todo|Nada|Ser|Ni|Las|Llegar|[A-ZÁÉÍÓÚ][a-záéíóúñ]+(ar|er|ir|arse|erse|irse|arle|erle|irle|arte|erte))$/.test(w);
+  const low = (p, i) => /[a-záéíóúñ,] $/.test(p) && ids[i] != null && common(wt(ids[i]).split(/[\s,.]/)[0]) ? `<span class="${cls}">${esc(wt(ids[i]).charAt(0).toLowerCase() + wt(ids[i]).slice(1).replace(/\.$/, ''))}</span>` : ans[i];
   return parts.map((p, i) => esc(p) + (i < parts.length - 1 ? (low(p, i) || '<span class="blank"></span>') : '')).join('');
 }
 
@@ -326,6 +250,33 @@ function candidates(pick){
 const rk = g => g.round + ':' + (g.skip || 0);
 const nameOf = w => w === TIA ? TIA_NAME : w;
 
+async function loadCards(){
+  if (!clave) return false;
+  try {
+    const r = await fetch('/api/cartas', { cache: 'no-store', headers: { 'x-clave': clave } });
+    if (r.status === 401) { try { localStorage.removeItem('clh-clave'); } catch (e) {} clave = ''; return false; }
+    if (!r.ok) { app.innerHTML = '<div class="note">Todavía no hay cartas cargadas en el servidor.</div>'; return null; }
+    const m = await r.json(); B = m.negras; W = m.blancas; return true;
+  } catch (e) { app.innerHTML = '<div class="note">No hay conexión. Revisá la señal y recargá.</div>'; return null; }
+}
+
+function askClave(err){
+  app.innerHTML = `<form class="clave" id="claveForm"><p class="lede">Este juego es solo para nosotras. Poné la clave del grupo.</p>
+    <label for="claveIn">Clave</label><input id="claveIn" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button class="go" type="submit">Entrar</button><p class="msg">${err ? 'Esa no es. Probá de nuevo.' : ''}</p></form>`;
+  const f = $('claveForm');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    clave = $('claveIn').value.trim();
+    if (!clave) return;
+    try { localStorage.setItem('clh-clave', clave); } catch (x) {}
+    const ok = await loadCards();
+    if (ok) { db = makeDb(() => me, n => { if (mesaOn !== n > 0) { mesaOn = n > 0; render(); } }); render(); start(); }
+    else if (ok === false) askClave(true);
+  };
+  $('claveIn').focus();
+}
+
 function render(){
   document.body.classList.toggle('mesa', me === MESA);
   if (!me) {
@@ -359,19 +310,19 @@ function render(){
 
   if (win) {
     h += `<div class="note">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. La Tía del grupo les ganó a todas: al rincón de la vergüenza.' : '.'}</div>`;
-    h += `<div class="list">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${c.cards.map(i => esc(W[i])).join(' / ')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
+    h += `<div class="list">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${c.cards.map(i => esc(wt(i))).join(' / ')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
     h += `<button class="go" type="button" data-act="next">Siguiente ronda</button>`;
   } else if (!waiting.length) {
     const cs = candidates(pick);
     h += `<div class="note">${amJudge ? (mesaOn ? 'Leelas en voz alta (también están en el iPad), tocá la que más te hizo reír y confirmá.' : 'Leelas en voz alta, tocá la que más te hizo reír y confirmá.') : `${esc(jz)} está eligiendo…`}</div>`;
-    h += `<div class="list">${cs.map((c, i) => `<button type="button" class="white${choice && choice.who === c.who ? ' sel' : ''}" ${amJudge ? `data-cand="${i}"` : 'disabled'}>${c.cards.map(x => esc(W[x])).join(' / ')}</button>`).join('')}</div>`;
+    h += `<div class="list">${cs.map((c, i) => `<button type="button" class="white${choice && choice.who === c.who ? ' sel' : ''}" ${amJudge ? `data-cand="${i}"` : 'disabled'}>${c.cards.map(x => esc(wt(x))).join(' / ')}</button>`).join('')}</div>`;
     if (amJudge) h += `<button class="go" type="button" data-act="crown" ${choice ? '' : 'disabled'}>Esta gana</button>`;
   } else if (amJudge) {
     h += `<div class="note">Esperando a <strong>${waiting.map(esc).join(' y ')}</strong>. Esta ronda no jugás: vos juzgás.</div>`;
   } else if (cp[me]) {
     h += `<div class="note">Listo, ya jugaste. ${waiting.length ? 'Esperando a <strong>' + waiting.map(esc).join(' y ') + '</strong>.' : ''}</div>`;
   } else if (hand && hand.seed === game.seed) {
-    h += `<div class="hand">${hand.hand.map((id, i) => { const k = sel.indexOf(i); return `<button type="button" class="white${k >= 0 ? ' sel' : ''}" data-card="${i}">${esc(W[id])}${k >= 0 && pick > 1 ? `<span class="n">${k + 1}</span>` : ''}</button>`; }).join('')}</div>`;
+    h += `<div class="hand">${hand.hand.map((id, i) => { const k = sel.indexOf(i); return `<button type="button" class="white${k >= 0 ? ' sel' : ''}" data-card="${i}">${esc(wt(id))}${k >= 0 && pick > 1 ? `<span class="n">${k + 1}</span>` : ''}</button>`; }).join('')}</div>`;
     h += `<button class="go" type="button" data-act="play" ${sel.length === pick ? '' : 'disabled'}>${sel.length === pick ? 'Jugar' : `Elegí ${pick - sel.length} carta${pick - sel.length > 1 ? 's' : ''}`}</button>`;
   } else {
     h += `<div class="note">Repartiendo tus cartas…</div>`;
@@ -468,6 +419,7 @@ function start(){
 
 render();
 (async () => {
+  if (!(await loadCards())) return askClave();
   db = makeDb(() => me, n => { if (mesaOn !== n > 0) { mesaOn = n > 0; render(); } }); render(); start();
 })();
 }

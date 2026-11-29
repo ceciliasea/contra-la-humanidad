@@ -1,3 +1,5 @@
 node_modules/
 .wrangler/
 public/dic/
+privado/
+.dev.vars

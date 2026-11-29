@@ -9,7 +9,7 @@ const MAX_BODY = 20000;
 
 export class Mesa extends DurableObject {
   async docs() {
-    const all = await this.ctx.storage.list();
+    const all = await this.ctx.storage.list({ prefix: 'partidas/' });
     return Object.fromEntries(all);
   }
 
@@ -72,6 +72,14 @@ export default {
       return env.CRUCIGRAMA.get(env.CRUCIGRAMA.idFromName(sala)).fetch(req);
     }
     if (url.pathname.startsWith('/api/')) {
+      // Todo lo del juego de cartas pide la clave (secret CLAVE de Cloudflare).
+      const clave = req.headers.get('x-clave') || url.searchParams.get('clave') || '';
+      if (!env.CLAVE || clave.trim().toLowerCase() !== env.CLAVE.trim().toLowerCase()) return new Response('Clave incorrecta', { status: 401 });
+      if (url.pathname === '/api/cartas') {
+        // El mazo vive en el KV MAZO (clave "mazo"), fuera del repo público.
+        const mazo = await env.MAZO.get('mazo', 'json');
+        return mazo ? Response.json(mazo, { headers: { 'cache-control': 'no-store' } }) : new Response('Todavía no hay cartas', { status: 404 });
+      }
       const stub = env.MESA.get(env.MESA.idFromName('viaje'));
       return stub.fetch(req);
     }
