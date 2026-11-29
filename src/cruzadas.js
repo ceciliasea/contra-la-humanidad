@@ -14,6 +14,7 @@ export class Crucigrama extends DurableObject {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       this.g = (await ctx.storage.get('juego')) || this.vacio([], 0);
+      this.hist = (await ctx.storage.get('historial')) || [];
       await ctx.storage.delete('s'); // restos de la versión crucigrama
     });
   }
@@ -27,7 +28,7 @@ export class Crucigrama extends DurableObject {
     return i < 0 ? null : g.jugadores[(i + 1) % g.jugadores.length].id;
   }
 
-  guardar() { return this.ctx.storage.put('juego', this.g); }
+  guardar() { return this.ctx.storage.put({ juego: this.g, historial: this.hist }); }
 
   jugadorDe(pid) { return this.g.jugadores.find((j) => j.pid === pid); }
 
@@ -41,6 +42,8 @@ export class Crucigrama extends DurableObject {
       atril: yo ? g.atriles[pid] || [] : [],
       ultima: g.ultima ? { id: g.ultima.id, celdas: g.ultima.celdas, palabras: g.ultima.palabras, puntos: g.ultima.puntos } : null,
       log: g.log.slice(-6),
+      ranking: this.ranking(),
+      ultimas: this.hist.slice(-10).reverse(),
     };
   }
 
@@ -79,6 +82,22 @@ export class Crucigrama extends DurableObject {
     if (ganadora) { ganadora.puntos += resto; this.anotar(`${ganadora.nombre} se quedó sin fichas y suma ${resto} de las demás.`); }
     else this.anotar('Todas pasaron: se terminó la partida.');
     g.fase = 'fin';
+    // Guardamos la partida para el ranking de la sala.
+    const max = Math.max(...g.jugadores.map((j) => j.puntos));
+    this.hist.push({ fecha: Date.now(), jugadoras: g.jugadores.map((j) => ({ nombre: j.nombre, color: j.color, puntos: j.puntos, gano: j.puntos === max })) });
+    if (this.hist.length > 500) this.hist.shift();
+  }
+
+  ranking() {
+    const t = {};
+    for (const p of this.hist) for (const j of p.jugadoras) {
+      const k = j.nombre.toLowerCase();
+      const r = (t[k] ||= { nombre: j.nombre, color: j.color, ganadas: 0, jugadas: 0, record: -Infinity });
+      r.nombre = j.nombre; r.color = j.color; r.jugadas++;
+      if (j.gano) r.ganadas++;
+      r.record = Math.max(r.record, j.puntos);
+    }
+    return Object.values(t).sort((a, b) => b.ganadas - a.ganadas || b.ganadas / b.jugadas - a.ganadas / a.jugadas || b.record - a.record);
   }
 
   error(ws, txt) { try { ws.send(JSON.stringify({ t: 'error', txt })); } catch (e) {} }

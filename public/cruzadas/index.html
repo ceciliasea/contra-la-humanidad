@@ -91,6 +91,18 @@ details.log p{margin:2px 0}
 .rank{display:grid;gap:6px}
 .rank div{display:flex;justify-content:space-between;background:var(--paper);color:#141414;border-radius:12px;padding:10px 14px;font-weight:800;font-size:18px}
 .rank div i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.hof{display:grid;gap:8px}
+.hof h2{margin:6px 0 0;font-size:18px;font-weight:900}
+.hof table{width:100%;border-collapse:collapse;background:var(--paper);color:#141414;border-radius:12px;overflow:hidden;font-size:15px}
+.hof th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#5d564c;text-align:right;padding:8px 10px 4px;font-weight:800}
+.hof th:first-child,.hof td:first-child{text-align:left}
+.hof td{padding:8px 10px;border-top:1px solid #eee4d2;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.hof td b{font-weight:900}
+.hof td i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.hof ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hof li{background:var(--paper);color:#141414;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600}
+.hof li small{color:#5d564c;margin-right:6px}
+.hof .empty{color:var(--muted);font-size:14px;margin:0}
 .toast{position:fixed;left:50%;bottom:calc(var(--foot,0px) + 12px);transform:translateX(-50%);background:#141414;color:#fff;padding:10px 16px;border-radius:16px;font-weight:800;font-size:15px;z-index:4;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
 .toast.on{opacity:1}
 .rules{font-size:14px;color:var(--muted)}
@@ -121,6 +133,7 @@ details.log p{margin:2px 0}
     <p class="rules" id="lobbyNote"></p>
     <button type="button" class="hot big" id="startBtn">Empezar partida</button>
     <button type="button" class="ghost" id="inviteBtn" style="min-height:48px">Invitar: compartir el link</button>
+    <div class="hof" id="hofLobby"></div>
   </section>
 
   <section class="hidden" id="game">
@@ -149,6 +162,7 @@ details.log p{margin:2px 0}
     <button type="button" id="mInvite">Invitar: compartir el link de esta sala</button>
     <button type="button" id="mName">Cambiar de nombre</button>
     <button type="button" id="mLeave">Salir de la sala</button>
+    <button type="button" id="mHof">Ranking y últimas partidas</button>
     <button type="button" class="dark" id="mNew">Terminar y volver a la sala</button>
     <a class="btn" href="/">Volver a Contra la Humanidad</a>
     <button type="button" id="mClose">Cerrar</button>
@@ -176,6 +190,13 @@ details.log p{margin:2px 0}
   <div>
     <div class="defs" id="defs"></div>
     <button type="button" id="defClose">Cerrar</button>
+  </div>
+</div>
+
+<div class="sheet" id="hofSheet" role="dialog" aria-modal="true" aria-label="Ranking">
+  <div>
+    <div class="hof" id="hofMenu"></div>
+    <button type="button" id="hofClose">Cerrar</button>
   </div>
 </div>
 
@@ -280,7 +301,19 @@ function render() {
   medir();
 }
 
+function htmlRanking() {
+  if (!G.ultimas || !G.ultimas.length) return '<h2>Ranking</h2><p class="empty">Todavía no terminó ninguna partida en esta sala.</p>';
+  const filas = G.ranking.map((r, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || ''} <i style="background:${r.color}"></i>${esc(r.nombre)}</td><td><b>${r.ganadas}</b></td><td>${r.jugadas}</td><td>${r.record}</td></tr>`).join('');
+  const fecha = (t) => new Date(t).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const ult = G.ultimas.map((p) => {
+    const orden = [...p.jugadoras].sort((a, b) => b.puntos - a.puntos);
+    return `<li><small>${esc(fecha(p.fecha))}</small>${orden.map((j) => `${j.gano ? '🏆 ' : ''}<span style="color:${j.color};font-weight:900">${esc(j.nombre)}</span> ${j.puntos}`).join(' · ')}</li>`;
+  }).join('');
+  return `<h2>Ranking</h2><table><thead><tr><th>Jugadora</th><th>Ganó</th><th>Jugó</th><th>Récord</th></tr></thead><tbody>${filas}</tbody></table><h2>Últimas partidas</h2><ul>${ult}</ul>`;
+}
+
 function renderSala() {
+  $('hofLobby').innerHTML = htmlRanking();
   $('lobbyList').innerHTML = G.jugadores.map((j) => `<span><i style="background:${j.color}"></i>${esc(j.nombre)}${j.id === G.yo ? ' (vos)' : ''}</span>`).join('') || '<span>Nadie todavía</span>';
   const n = G.jugadores.length;
   $('startBtn').disabled = n < 2 || !G.yo;
@@ -512,6 +545,9 @@ $('menu').addEventListener('click', (e) => { if (e.target === $('menu')) cerrar(
 $('mInvite').onclick = () => { cerrar(); invitar(); };
 $('mName').onclick = () => { cerrar(); pedirNombre(); };
 $('mLeave').onclick = () => { cerrar(); enviar({ t: 'salir' }); };
+$('mHof').onclick = () => { cerrar(); $('hofMenu').innerHTML = htmlRanking(); $('hofSheet').classList.add('on'); };
+$('hofClose').onclick = () => $('hofSheet').classList.remove('on');
+$('hofSheet').addEventListener('click', (e) => { if (e.target === $('hofSheet')) $('hofSheet').classList.remove('on'); });
 $('mNew').onclick = () => { cerrar(); if (confirm('¿Terminar esta partida y volver a la sala? Se pierde el tablero.')) enviar({ t: 'nueva', seguro: true }); };
 
 function medir() {
