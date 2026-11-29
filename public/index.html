@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Juegos del viaje</title>
+<title>Noches en Valeria del Mar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: de amigas, corto y con humor.
-   IDEA: la mesa del viaje con los dos juegos arriba: una carta negra y una ficha de madera.
-   PICTURE: dos tarjetas grandes, cada una con la cara de su juego.
-   COLOUR and TYPE: fucsia de fondo como Contra la Humanidad; la tarjeta de cruzadas en crema con fichas; Archivo.
-   LAYOUT: una columna en celu, dos lado a lado en pantallas anchas. */
+   IDEA: la mesa de la casa de Valeria del Mar con los juegos arriba: una carta negra, fichas de madera y el rosco.
+   PICTURE: una tarjeta grande por juego, cada una con la cara de su juego.
+   COLOUR and TYPE: fucsia de fondo como Contra la Humanidad; cruzadas en crema con fichas; pasapalabra en azul con el rosco; Archivo.
+   LAYOUT: una columna en celu, varias lado a lado en pantallas anchas. */
 :root{color-scheme:light dark;--bg:light-dark(#e0195f,#2a0a19);--ink:light-dark(#fff,#fbe9f1);--muted:light-dark(rgba(255,255,255,.82),rgba(251,233,241,.72));--accent:#ffe14d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;min-height:100vh;overflow-x:clip}
@@ -37,13 +37,19 @@ a.game:focus-visible{outline:4px solid var(--accent);outline-offset:4px}
 .cru .tiles span:nth-child(even){transform:translateY(-4px)}
 .cru .tiles i{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:10px;font-weight:700}
 .cru .go{background:#e0195f;color:#fff}
+.pas{background:#123a9c;color:#fff}
+.pas p{color:rgba(255,255,255,.8)}
+.pas .rosco{display:flex;gap:5px;flex-wrap:wrap}
+.pas .rosco span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:17px;background:#2f6fe4;color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.pas .rosco .ok{background:#1aa35a}.pas .rosco .no{background:#e0303f}
+.pas .go{background:#fff;color:#123a9c}
 @media (prefers-reduced-motion:reduce){a.game{transition:none}}
 </style>
 </head>
 <body>
 <main>
-  <h1>Juegos del viaje</h1>
-  <p class="lede">Lore, Juji y Ceci. Elegí a qué jugamos.</p>
+  <h1>Noches en Valeria del Mar</h1>
+  <p class="lede">Los juegos del viaje de Lore, Juji y Ceci. Elegí a qué jugamos.</p>
   <div class="games">
     <a class="game chl" href="/humanidad/">
       <div class="card">Lo que pasa en este viaje se queda en este viaje, sobre todo <span class="b"></span>.</div>
@@ -58,6 +64,14 @@ a.game:focus-visible{outline:4px solid var(--accent);outline-offset:4px}
       <div>
         <h2>Palabras cruzadas</h2>
         <p>Cada una con sus fichas en el celu, el tablero compartido y diccionario de verdad.</p>
+      </div>
+      <span class="go">Jugar</span>
+    </a>
+    <a class="game pas" href="https://pasapalabra-270.pages.dev/">
+      <div class="rosco" aria-hidden="true"><span class="ok">A</span><span class="ok">B</span><span class="no">C</span><span class="ok">D</span><span>E</span><span>F</span></div>
+      <div>
+        <h2>Pasapalabra</h2>
+        <p>El rosco de la A a la Z: si no sabés, pasapalabra.</p>
       </div>
       <span class="go">Jugar</span>
     </a>
