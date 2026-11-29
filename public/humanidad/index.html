@@ -75,6 +75,15 @@ body.mesa .rbox{font-size:19px}
 .clave label{font-weight:800}
 .clave input{font:inherit;font-size:20px;padding:12px 14px;border-radius:12px;border:0;min-height:52px;color:#111;background:#fff}
 .clave input:focus-visible{outline:3px solid var(--accent)}
+.white.cmd{background:var(--accent)}
+.white.cmd.sel{outline-color:#111}
+.white .cb{display:inline-block;width:2.4em;border-bottom:2px solid #111;margin:0 2px}
+.cmdbox{background:var(--bg2);border-radius:14px;padding:12px 14px;margin-top:12px}
+.cmdbox p{margin:0 0 8px;font-weight:600}
+.cmdin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cmdin label{display:grid;gap:4px;font-size:13px;font-weight:800}
+.cmdin input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:0;min-height:44px;color:#111;background:#fff}
+.cmdin input:focus-visible{outline:3px solid var(--accent)}
 @media (prefers-reduced-motion:reduce){.white{transition:none}}
 </style>
 </head>
@@ -101,7 +110,8 @@ body.mesa .rbox{font-size:19px}
     <ol>
       <li><b>La jueza</b> (resaltada en amarillo en el marcador) lee la carta negra en voz alta. Esa ronda no juega. Le toca a una distinta cada ronda.</li>
       <li><b>Las otras dos</b> eligen la carta blanca que mejor (o peor) complete la frase y tocan <i>Jugar</i>. Antes de jugar ven cómo queda la frase. Si la carta dice <i>Elegí 2</i>, se tocan dos cartas en orden: la 1 va en el primer espacio y la 2 en el segundo.</li>
-      <li><b>La Tía Chuchi</b>, la tía del grupo de WhatsApp, tira una carta al azar. Juega sola, siempre.</li>
+      <li><b>Comodines:</b> las cartas amarillas tienen dos espacios en blanco. Si jugás una, escribís las dos palabras que quieras y la carta se juega así de completa. Ojo: la jueza la ve con tus palabras.</li>
+      <li><b>La Tía Chuchi</b>, la tía del grupo de WhatsApp, tira una carta al azar. Juega sola, siempre. Si le toca un comodín, lo completa con lo primero que se le cruza.</li>
       <li>Cuando jugaron las dos, aparecen las tres respuestas mezcladas, sin nombre. La jueza las lee en voz alta, toca la que más la hizo reír y confirma con <i>Esta gana</i>.</li>
       <li>La ganadora suma un punto y se ve quién jugó cada carta. Si gana la Tía, todas al rincón de la vergüenza.</li>
       <li>Cualquiera toca <i>Siguiente ronda</i>. Las cartas que jugaron se reponen solas.</li>
@@ -145,7 +155,14 @@ const ROOT = 'partidas/viaje';
 let B = [], W = [];
 let clave = '';
 try { clave = localStorage.getItem('clh-clave') || ''; } catch (e) {}
-const wt = i => W[((i % W.length) + W.length) % W.length] || '';
+// Comodines: blancas con dos espacios que la jugadora completa. Sus ids arrancan en CMD.
+const CMD = 100000;
+let C = [];
+const isCmd = i => typeof i === 'number' && i >= CMD && C.length > 0;
+const wt = i => isCmd(i) ? C[(i - CMD) % C.length] : (W[((i % W.length) + W.length) % W.length] || '');
+const toText = x => typeof x === 'number' ? wt(x) : String(x);
+const fillCmd = (tpl, words) => { let k = 0; return tpl.replace(/___/g, () => (words[k++] || '___')); };
+const TIA_PAL = ['un pito','la suegra','Arjona','dulce de leche','un consolador','el cura de la parroquia','Tinelli','una bombacha de abuela','el portero','colágeno','fernet','un gaucho','la AFIP','una milanesa','el ginecólogo','la menopausia','un pelado','Mirtha','un chongo','la concha de la lora','un sofocón','el vecino','Chayanne','un plazo fijo','un tupper','el grupo de madres','una tanga','la celulitis','un mate lavado','Sandro'];
 
 // Mini-base de datos en vivo sobre el Worker de Cloudflare: guarda en /api/set y escucha cambios por WebSocket.
 function makeDb(getRole, onMesas){
@@ -184,26 +201,34 @@ const say = t => { $('msg').textContent = t || ''; };
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function shuffled(n, seed){ const r = rng(seed), a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const cache = {};
-function order(kind, seed, cycle){ const k = kind + seed + ':' + cycle; return cache[k] || (cache[k] = shuffled(kind === 'w' ? W.length : B.length, seed * 7 + cycle * 131 + (kind === 'w' ? 1 : 2))); }
-function white(seed, k){ return order('w', seed, Math.floor(k / W.length))[k % W.length]; }
+const nW = () => W.length + C.length;
+function order(kind, seed, cycle){ const k = kind + seed + ':' + cycle + ':' + nW(); return cache[k] || (cache[k] = shuffled(kind === 'w' ? nW() : B.length, seed * 7 + cycle * 131 + (kind === 'w' ? 1 : 2))); }
+function white(seed, k){ const i = order('w', seed, Math.floor(k / nW()))[k % nW()]; return i >= W.length ? CMD + (i - W.length) : i; }
 function blackId(g){ const r = g.round + (g.skip || 0); return order('b', g.seed, Math.floor(r / B.length))[r % B.length]; }
 const pickOf = text => Math.max(1, (text.match(/___/g) || []).length);
 // Each player draws from her own lane of the shuffled deck (k = 4n + slot), so no two phones ever hand out the same card.
 const draw = (seed, slot, n) => white(seed, 4 * n + slot);
-const tiaCards = (g, pick) => Array.from({length: pick}, (_, j) => draw(g.seed, 3, g.round * 3 + j));
+// La Tía juega textos ya armados: si le toca un comodín, lo completa con palabras al azar.
+const tiaCards = (g, pick) => Array.from({length: pick}, (_, j) => {
+  const id = draw(g.seed, 3, g.round * 3 + j);
+  if (!isCmd(id)) return wt(id);
+  const r = rng(g.seed + g.round * 31 + j * 7 + 3);
+  return fillCmd(wt(id), [0, 1].map(() => TIA_PAL[Math.floor(r() * TIA_PAL.length)]));
+});
 const judgeOf = g => PLAYERS[(g.round + g.first) % 3];
 
-function fill(text, ids, cls){
+function fill(text, answers, cls){
+  const ids = (answers || []).map(toText);
   const parts = text.split('___');
-  const ans = (ids || []).map(i => `<span class="${cls}">${esc(wt(i).replace(/\.$/, ''))}</span>`);
+  const ans = ids.map(t => `<span class="${cls}">${esc(t.replace(/\.$/, ''))}</span>`);
   if (parts.length === 1) return esc(text) + (ans.length ? '<br><br>' + ans.join(' ') : '');
   // En el medio de la frase va en minúscula, salvo que arranque con un nombre propio.
   const common = w => /^(Un|Una|Unos|Unas|El|La|Los|Las|Lo|Que|Mi|Mis|Tu|Tus|Tres|Cuatro|Nueve|Dos|Todo|Nada|Ser|Ni|Las|Llegar|[A-ZÁÉÍÓÚ][a-záéíóúñ]+(ar|er|ir|arse|erse|irse|arle|erle|irle|arte|erte))$/.test(w);
-  const low = (p, i) => /[a-záéíóúñ,] $/.test(p) && ids[i] != null && common(wt(ids[i]).split(/[\s,.]/)[0]) ? `<span class="${cls}">${esc(wt(ids[i]).charAt(0).toLowerCase() + wt(ids[i]).slice(1).replace(/\.$/, ''))}</span>` : ans[i];
+  const low = (p, i) => /[a-záéíóúñ,] $/.test(p) && ids[i] != null && common(ids[i].split(/[\s,.]/)[0]) ? `<span class="${cls}">${esc(ids[i].charAt(0).toLowerCase() + ids[i].slice(1).replace(/\.$/, ''))}</span>` : ans[i];
   return parts.map((p, i) => esc(p) + (i < parts.length - 1 ? (low(p, i) || '<span class="blank"></span>') : '')).join('');
 }
 
-let mesaOn = false, handLoaded = false, db = null, me = null, game = null, hand = null, plays = {}, sel = [], choice = null, busy = false, loaded = false;
+let cmdWords = {}, mesaOn = false, handLoaded = false, db = null, me = null, game = null, hand = null, plays = {}, sel = [], choice = null, busy = false, loaded = false;
 try { me = localStorage.getItem('clh-me'); } catch (e) {}
 if (!PLAYERS.includes(me) && me !== MESA) me = null;
 
@@ -235,7 +260,7 @@ async function ensureHand(){
 
 function currentPlays(){
   const out = {};
-  for (const p of PLAYERS){ const d = plays[p]; if (d && d.seed === game.seed && d.rk === rk(game)) out[p] = d.cards; }
+  for (const p of PLAYERS){ const d = plays[p]; if (d && d.seed === game.seed && d.rk === rk(game)) out[p] = Array.isArray(d.textos) ? d.textos.map(String) : d.cards.map(wt); }
   return out;
 }
 
@@ -256,7 +281,7 @@ async function loadCards(){
     const r = await fetch('/api/cartas', { cache: 'no-store', headers: { 'x-clave': clave } });
     if (r.status === 401) { try { localStorage.removeItem('clh-clave'); } catch (e) {} clave = ''; return false; }
     if (!r.ok) { app.innerHTML = '<div class="note">Todavía no hay cartas cargadas en el servidor.</div>'; return null; }
-    const m = await r.json(); B = m.negras; W = m.blancas; return true;
+    const m = await r.json(); B = m.negras; W = m.blancas; C = Array.isArray(m.comodines) ? m.comodines.filter(t => (t.match(/___/g) || []).length >= 1) : []; return true;
   } catch (e) { app.innerHTML = '<div class="note">No hay conexión. Revisá la señal y recargá.</div>'; return null; }
 }
 
@@ -305,30 +330,56 @@ function render(){
 
   const win = game.phase === 'resultado' ? game.win : null;
   if (me === MESA) return renderMesa(h, bt, pick, cp, waiting, jz, win);
-  const shown = win ? win.cards : (choice ? choice.cards : (!amJudge && cp[me] ? cp[me] : sel.map(i => hand && hand.hand[i]).filter(x => x != null)));
-  h += `<div class="black">${fill(bt, shown, 'fill')}${pick > 1 ? `<span class="pick">Elegí ${pick}</span>` : ''}<span class="tag">Contra la Humanidad</span></div>`;
+  const shown = win ? win.cards : (choice ? choice.cards : (!amJudge && cp[me] ? cp[me] : previewTexts()));
+  h += `<div class="black" id="blackCard">${blackInner(bt, shown, pick)}</div>`;
 
   if (win) {
     h += `<div class="note">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. La Tía del grupo les ganó a todas: al rincón de la vergüenza.' : '.'}</div>`;
-    h += `<div class="list">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${c.cards.map(i => esc(wt(i))).join(' / ')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
+    h += `<div class="list">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${c.cards.map(x => esc(toText(x))).join(' / ')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
     h += `<button class="go" type="button" data-act="next">Siguiente ronda</button>`;
   } else if (!waiting.length) {
     const cs = candidates(pick);
     h += `<div class="note">${amJudge ? (mesaOn ? 'Leelas en voz alta (también están en el iPad), tocá la que más te hizo reír y confirmá.' : 'Leelas en voz alta, tocá la que más te hizo reír y confirmá.') : `${esc(jz)} está eligiendo…`}</div>`;
-    h += `<div class="list">${cs.map((c, i) => `<button type="button" class="white${choice && choice.who === c.who ? ' sel' : ''}" ${amJudge ? `data-cand="${i}"` : 'disabled'}>${c.cards.map(x => esc(wt(x))).join(' / ')}</button>`).join('')}</div>`;
+    h += `<div class="list">${cs.map((c, i) => `<button type="button" class="white${choice && choice.who === c.who ? ' sel' : ''}" ${amJudge ? `data-cand="${i}"` : 'disabled'}>${c.cards.map(x => esc(toText(x))).join(' / ')}</button>`).join('')}</div>`;
     if (amJudge) h += `<button class="go" type="button" data-act="crown" ${choice ? '' : 'disabled'}>Esta gana</button>`;
   } else if (amJudge) {
     h += `<div class="note">Esperando a <strong>${waiting.map(esc).join(' y ')}</strong>. Esta ronda no jugás: vos juzgás.</div>`;
   } else if (cp[me]) {
     h += `<div class="note">Listo, ya jugaste. ${waiting.length ? 'Esperando a <strong>' + waiting.map(esc).join(' y ') + '</strong>.' : ''}</div>`;
   } else if (hand && hand.seed === game.seed) {
-    h += `<div class="hand">${hand.hand.map((id, i) => { const k = sel.indexOf(i); return `<button type="button" class="white${k >= 0 ? ' sel' : ''}" data-card="${i}">${esc(wt(id))}${k >= 0 && pick > 1 ? `<span class="n">${k + 1}</span>` : ''}</button>`; }).join('')}</div>`;
-    h += `<button class="go" type="button" data-act="play" ${sel.length === pick ? '' : 'disabled'}>${sel.length === pick ? 'Jugar' : `Elegí ${pick - sel.length} carta${pick - sel.length > 1 ? 's' : ''}`}</button>`;
+    h += `<div class="hand">${hand.hand.map((id, i) => { const k = sel.indexOf(i); return `<button type="button" class="white${isCmd(id) ? ' cmd' : ''}${k >= 0 ? ' sel' : ''}" data-card="${i}">${esc(wt(id)).replace(/___/g, '<span class="cb"></span>')}${isCmd(id) ? '<span class="tag">Comodín</span>' : ''}${k >= 0 && pick > 1 ? `<span class="n">${k + 1}</span>` : ''}</button>`; }).join('')}</div>`;
+    const cmds = sel.filter(i => isCmd(hand.hand[i]));
+    if (cmds.length) h += cmds.map(i => { const w = cmdWords[i] || ['', '']; return `<div class="cmdbox"><p>Completá tu comodín: <b>${esc(wt(hand.hand[i])).replace(/___/g, '___')}</b></p>
+      <div class="cmdin"><label>Palabra 1<input data-cw="${i}:0" maxlength="30" autocomplete="off" value="${esc(w[0])}"></label><label>Palabra 2<input data-cw="${i}:1" maxlength="30" autocomplete="off" value="${esc(w[1])}"></label></div></div>`; }).join('');
+    h += `<button class="go" type="button" data-act="play" id="playBtn" ${playReady(pick) ? '' : 'disabled'}>${playLabel(pick)}</button>`;
   } else {
     h += `<div class="note">Repartiendo tus cartas…</div>`;
   }
   app.innerHTML = h;
 }
+
+function blackInner(bt, texts, pick){
+  return `${fill(bt, texts, 'fill')}${pick > 1 ? `<span class="pick">Elegí ${pick}</span>` : ''}<span class="tag">Contra la Humanidad</span>`;
+}
+const cmdDone = i => { const w = cmdWords[i] || []; return !!(w[0] && w[0].trim() && w[1] && w[1].trim()); };
+function cardText(i){
+  const id = hand.hand[i];
+  return isCmd(id) && cmdDone(i) ? fillCmd(wt(id), cmdWords[i].map(x => x.trim())) : wt(id);
+}
+const previewTexts = () => hand ? sel.filter(i => hand.hand[i] != null).map(cardText) : [];
+const playReady = pick => sel.length === pick && sel.every(i => !isCmd(hand.hand[i]) || cmdDone(i));
+const playLabel = pick => sel.length < pick ? `Elegí ${pick - sel.length} carta${pick - sel.length > 1 ? 's' : ''}` : (playReady(pick) ? 'Jugar' : 'Completá las dos palabras');
+
+// Al escribir en el comodín no se redibuja todo (perdería el foco): solo la carta negra y el botón.
+app.addEventListener('input', e => {
+  const f = e.target.dataset && e.target.dataset.cw; if (!f) return;
+  const [i, k] = f.split(':').map(Number);
+  cmdWords[i] = cmdWords[i] || ['', ''];
+  cmdWords[i][k] = e.target.value.slice(0, 30);
+  const bt = B[blackId(game)], pick = pickOf(bt);
+  const bc = $('blackCard'); if (bc) bc.innerHTML = blackInner(bt, previewTexts(), pick);
+  const pb = $('playBtn'); if (pb) { pb.disabled = !playReady(pick); pb.textContent = playLabel(pick); }
+});
 
 function renderMesa(h, bt, pick, cp, waiting, jz, win){
   h += `<div class="black">${fill(bt, win ? win.cards : [], 'fill')}${pick > 1 ? `<span class="pick">Elegí ${pick}</span>` : ''}<span class="tag">Contra la Humanidad</span></div>`;
@@ -352,23 +403,28 @@ app.addEventListener('click', e => {
   if (t.dataset.card != null) {
     const i = +t.dataset.card, pick = pickOf(B[blackId(game)]), k = sel.indexOf(i);
     if (k >= 0) sel.splice(k, 1); else { if (sel.length >= pick) sel.shift(); sel.push(i); }
-    render(); return;
+    render();
+    const first = sel.find(j => isCmd(hand.hand[j]) && !cmdDone(j));
+    if (first != null && first === i) { const inp = app.querySelector(`[data-cw="${i}:0"]`); if (inp) inp.focus(); }
+    return;
   }
   if (t.dataset.cand != null) { choice = candidates(pickOf(B[blackId(game)]))[+t.dataset.cand]; render(); return; }
   const act = t.dataset.act;
   if (act === 'rules') openRules();
   if (act === 'new') newGame();
   if (act === 'play') {
+    if (!playReady(pickOf(B[blackId(game)]))) return;
     const cards = sel.map(i => hand.hand[i]);
+    const textos = sel.map(cardText);
     const slot = PLAYERS.indexOf(me);
     const rest = hand.hand.filter((_, i) => !sel.includes(i));
     let n = hand.n;
     while (rest.length < HAND) rest.push(draw(game.seed, slot, n++));
     write(async () => {
-      await pRef(me).set({ seed: game.seed, rk: rk(game), cards });
+      await pRef(me).set({ seed: game.seed, rk: rk(game), cards, textos });
       hand = { seed: game.seed, n, hand: rest };
       await hRef(me).set(hand);
-      sel = [];
+      sel = []; cmdWords = {};
     });
   }
   if (act === 'crown' && choice) {
