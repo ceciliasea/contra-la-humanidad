@@ -2,427 +2,80 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Contra la Humanidad</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noches en Valeria del Mar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE: zarpado, de amigas, con humor de 43 años; cero solemnidad.
-   IDEA: el mazo de cartas mismo, sobre un paño de mesa de bar fucsia.
-   PICTURE: la carta negra grande arriba, la mano de cartas blancas debajo.
-   COLOUR and TYPE: fucsia Kosiuko de fondo, cartas negras y blancas, acento amarillo; Archivo pesada.
-   LAYOUT: una columna para celu, marcador arriba, carta negra, acción, mano. */
-:root{color-scheme:light dark;--bg:light-dark(#e0195f,#2a0a19);--bg2:light-dark(#c0124f,#3b0f24);--ink:light-dark(#fff,#fbe9f1);--card:#111;--paper:#fff;--accent:#ffe14d;--muted:light-dark(rgba(255,255,255,.78),rgba(251,233,241,.7))}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: de amigas, corto y con humor.
+   IDEA: la mesa de la casa de Valeria del Mar con los juegos arriba: una carta negra, fichas de madera y el rosco.
+   PICTURE: una tarjeta grande por juego, cada una con la cara de su juego.
+   COLOUR and TYPE: fucsia de fondo como Contra la Humanidad; cruzadas en crema con fichas; pasapalabra en azul con el rosco; Archivo.
+   LAYOUT: una columna en celu, varias lado a lado en pantallas anchas. */
+:root{color-scheme:light dark;--bg:light-dark(#e0195f,#2a0a19);--ink:light-dark(#fff,#fbe9f1);--muted:light-dark(rgba(255,255,255,.82),rgba(251,233,241,.72));--accent:#ffe14d}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;min-height:100vh}
-main{max-width:560px;margin:0 auto;padding:14px 14px 60px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-h1{font-size:20px;font-weight:900;margin:0;letter-spacing:-.01em;line-height:1.05}
-h1 small{display:block;font-size:13px;font-weight:600;color:var(--muted)}
-button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:800}
-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
-.ghost{background:transparent;color:var(--ink);border:2px solid currentColor;padding:6px 12px;min-height:40px;font-size:14px}
-.go{background:var(--accent);color:#111;width:100%;font-size:18px;margin-top:12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 12px}
-.chip{background:var(--bg2);border-radius:12px;padding:6px 8px;text-align:center;font-size:13px;font-weight:700;border:2px solid transparent}
-.chip b{display:block;font-size:22px;line-height:1.1}
-.chip.me{border-color:var(--ink)}.chip.jz{background:var(--accent);color:#111}
-.status{font-size:15px;font-weight:700;margin:0 0 8px;color:var(--muted)}
-.black{background:var(--card);color:#fff;border-radius:18px;padding:22px 20px 44px;min-height:200px;font-size:clamp(21px,5.6vw,27px);font-weight:800;line-height:1.2;position:relative;box-shadow:0 10px 0 rgba(0,0,0,.22);text-wrap:balance}
-.black .fill{color:var(--accent);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
-.black .blank{display:inline-block;min-width:3.2em;border-bottom:3px solid #fff;margin:0 2px}
-.black .tag,.white .tag{position:absolute;left:20px;bottom:14px;font-size:12px;font-weight:700;opacity:.65}
-.black .pick{position:absolute;right:16px;bottom:10px;background:#fff;color:#111;border-radius:99px;font-size:13px;padding:2px 10px;font-weight:800}
-.hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.white{background:var(--paper);color:#111;border-radius:14px;padding:14px 13px 34px;min-height:132px;font-size:16px;font-weight:800;line-height:1.22;text-align:left;position:relative;box-shadow:0 5px 0 rgba(0,0,0,.2);transition:transform .15s}
-.white.sel{transform:translateY(-6px);outline:4px solid var(--accent)}
-.white .n{position:absolute;right:10px;top:-10px;background:var(--accent);color:#111;border-radius:99px;width:26px;height:26px;display:grid;place-items:center;font-size:14px}
-.white.win{outline:5px solid var(--accent)}
-.white.dim{opacity:.55}
-.note{background:var(--bg2);border-radius:14px;padding:14px 16px;margin-top:14px;font-weight:600}
-.note strong{color:var(--accent)}
-.list{display:grid;gap:10px;margin-top:14px}
-.list .white{min-height:0;padding-bottom:30px}
-.who{display:grid;gap:12px;margin-top:20px}
-.who button{background:var(--paper);color:#111;font-size:24px;min-height:72px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
-.lede{font-size:17px;max-width:40ch}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
-.sheet.on{display:flex}
-.sheet>div{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px 28px;display:grid;gap:10px}
-.sheet button{background:var(--paper);color:#111}
-.sheet .danger{background:#111;color:#fff}
-.msg{min-height:1em;font-size:14px;color:var(--accent);font-weight:700;margin-top:8px}
-body.mesa main{max-width:1100px;padding:24px 28px 60px}
-body.mesa .black{font-size:clamp(30px,4.4vw,48px);min-height:260px;padding:32px 34px 56px}
-body.mesa .chip{font-size:17px}body.mesa .chip b{font-size:34px}
-body.mesa .status{font-size:20px}
-body.mesa .note.big{font-size:22px}
-.mlist{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-.mlist .white{font-size:clamp(18px,2.2vw,24px);font-weight:700;padding:18px 18px 40px}
-.white .hl{font-weight:900;background:var(--accent);padding:0 3px;border-radius:3px}
-.who .mesaBtn{background:#111;color:#fff;font-size:19px}
-.rules{position:fixed;inset:0;background:var(--bg);overflow-y:auto;display:none;z-index:6}
-.rules.on{display:block}
-.rbox{max-width:640px;margin:0 auto;padding:24px 18px 48px}
-.rbox h2{font-size:32px;font-weight:900;line-height:1.05;margin:0 0 8px}
-.rbox h3{font-size:19px;font-weight:800;margin:22px 0 6px;color:var(--accent)}
-.rbox ol,.rbox ul{padding-left:22px;margin:0}.rbox li{margin:6px 0}
-.who .ghost{min-height:48px;font-size:17px;background:transparent;color:var(--ink);box-shadow:none}
-body.mesa .rbox{font-size:19px}
-.clave{display:grid;gap:10px;margin-top:8px}
-.clave label{font-weight:800}
-.clave input{font:inherit;font-size:20px;padding:12px 14px;border-radius:12px;border:0;min-height:52px;color:#111;background:#fff}
-.clave input:focus-visible{outline:3px solid var(--accent)}
-@media (prefers-reduced-motion:reduce){.white{transition:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;min-height:100vh;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:28px 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(34px,9vw,54px);font-weight:900;line-height:.95;letter-spacing:-.02em;margin:0 0 6px}
+.lede{margin:0 0 24px;font-weight:700;color:var(--muted);font-size:17px}
+.games{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+a.game{display:flex;flex-direction:column;justify-content:space-between;gap:18px;text-decoration:none;border-radius:20px;padding:22px 20px 20px;min-height:230px;box-shadow:0 8px 0 rgba(0,0,0,.22);transition:transform .15s}
+a.game:hover{transform:translateY(-3px)}
+a.game:focus-visible{outline:4px solid var(--accent);outline-offset:4px}
+.game h2{margin:0;font-size:30px;font-weight:900;line-height:1;letter-spacing:-.01em}
+.game p{margin:6px 0 0;font-weight:600;font-size:16px;line-height:1.35}
+.game .go{align-self:flex-start;font-weight:900;font-size:17px;border-radius:12px;padding:11px 18px}
+.chl{background:#111;color:#fff}
+.chl .card{background:#fff;color:#111;border-radius:10px;padding:10px 12px;font-weight:800;font-size:15px;line-height:1.2;max-width:15em;transform:rotate(-2deg);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.chl .card .b{display:inline-block;min-width:3em;border-bottom:2px solid #111}
+.chl p{color:rgba(255,255,255,.78)}
+.chl .go{background:var(--accent);color:#111}
+.cru{background:#f4ede0;color:#141414}
+.cru p{color:#5d564c}
+.cru .tiles{display:flex;gap:5px}
+.cru .tiles span{position:relative;width:38px;height:38px;background:#fff3d6;border-radius:7px;box-shadow:0 3px 0 #b9a77f;display:grid;place-items:center;font-weight:900;font-size:22px}
+.cru .tiles span:nth-child(even){transform:translateY(-4px)}
+.cru .tiles i{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:10px;font-weight:700}
+.cru .go{background:#e0195f;color:#fff}
+.pas{background:#123a9c;color:#fff}
+.pas p{color:rgba(255,255,255,.8)}
+.pas .rosco{display:flex;gap:5px;flex-wrap:wrap}
+.pas .rosco span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:17px;background:#2f6fe4;color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.pas .rosco .ok{background:#1aa35a}.pas .rosco .no{background:#e0303f}
+.pas .go{background:#fff;color:#123a9c}
+@media (prefers-reduced-motion:reduce){a.game{transition:none}}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>Contra la Humanidad<small>Edición viaje · Lore, Juji y Ceci</small></h1>
-    <button class="ghost" id="menuBtn" type="button">Menú</button>
-  </header>
-  <div id="app"><p class="status">Cargando el mazo…</p></div>
-  <p class="msg" id="msg" role="status"></p>
+  <h1>Noches en Valeria del Mar</h1>
+  <p class="lede">Los juegos del viaje de Lore, Juji y Ceci. Elegí a qué jugamos.</p>
+  <div class="games">
+    <a class="game cru" href="/cruzadas/">
+      <div class="tiles" aria-hidden="true"><span>V<i>4</i></span><span>I<i>1</i></span><span>A<i>1</i></span><span>J<i>8</i></span><span>E<i>1</i></span></div>
+      <div>
+        <h2>Palabras cruzadas</h2>
+        <p>Cada una con sus fichas en el celu, el tablero compartido y diccionario de verdad.</p>
+      </div>
+      <span class="go">Jugar</span>
+    </a>
+    <a class="game pas" href="https://pasapalabra-270.pages.dev/">
+      <div class="rosco" aria-hidden="true"><span class="ok">A</span><span class="ok">B</span><span class="no">C</span><span class="ok">D</span><span>E</span><span>F</span></div>
+      <div>
+        <h2>Pasapalabra</h2>
+        <p>El rosco de la A a la Z, con modo Pasa Bombacha (+18) para las más zarpadas.</p>
+      </div>
+      <span class="go">Jugar</span>
+    </a>
+    <a class="game chl" href="/humanidad/">
+      <div class="card">Lo que pasa en este viaje se queda en este viaje, sobre todo <span class="b"></span>.</div>
+      <div>
+        <h2>Contra la Humanidad</h2>
+        <p>Cartas zarpadas: la jueza lee la negra y gana la blanca más guaranga.</p>
+      </div>
+      <span class="go">Jugar</span>
+    </a>
+  </div>
 </main>
-
-<div class="rules" id="rules" role="dialog" aria-modal="true" aria-labelledby="rulesT">
-  <div class="rbox">
-    <h2 id="rulesT">Cómo se juega</h2>
-    <h3>Antes de empezar</h3>
-    <ol>
-      <li>Abran el link en los tres celus. Cada una toca su nombre: Lore, Juji o Ceci.</li>
-      <li><b>iPad opcional.</b> Si lo tienen, ábranlo con el mismo link y toquen <i>Soy la mesa</i>. Muestra la carta negra en grande, los puntos y las respuestas para leer entre todas. Si no hay iPad se juega igual: todo aparece también en los celus.</li>
-      <li>Una toca <i>Empezar partida</i>. A cada una le tocan 7 cartas blancas, que solo ve en su celu.</li>
-    </ol>
-    <h3>Cada ronda</h3>
-    <ol>
-      <li><b>La jueza</b> (resaltada en amarillo en el marcador) lee la carta negra en voz alta. Esa ronda no juega. Le toca a una distinta cada ronda.</li>
-      <li><b>Las otras dos</b> eligen la carta blanca que mejor (o peor) complete la frase y tocan <i>Jugar</i>. Antes de jugar ven cómo queda la frase. Si la carta dice <i>Elegí 2</i>, se tocan dos cartas en orden: la 1 va en el primer espacio y la 2 en el segundo.</li>
-      <li><b>La Tía Chuchi</b>, la tía del grupo de WhatsApp, tira una carta al azar. Juega sola, siempre.</li>
-      <li>Cuando jugaron las dos, aparecen las tres respuestas mezcladas, sin nombre. La jueza las lee en voz alta, toca la que más la hizo reír y confirma con <i>Esta gana</i>.</li>
-      <li>La ganadora suma un punto y se ve quién jugó cada carta. Si gana la Tía, todas al rincón de la vergüenza.</li>
-      <li>Cualquiera toca <i>Siguiente ronda</i>. Las cartas que jugaron se reponen solas.</li>
-    </ol>
-    <h3>Menú</h3>
-    <ul>
-      <li><b>Saltear ronda:</b> cambia la carta negra si no le gusta a nadie (hacerlo antes de que jueguen).</li>
-      <li><b>Cambiar de jugadora o usar como mesa:</b> por si alguien tocó el nombre equivocado.</li>
-      <li><b>Nueva partida:</b> mezcla todo de nuevo y pone los puntos en cero. Hay que tocarlo dos veces.</li>
-    </ul>
-    <h3>Si algo falla</h3>
-    <ul>
-      <li>Si se cortó la señal o se bloqueó el celu, recarguen la página: la partida y las cartas de cada una quedan guardadas.</li>
-      <li>En el iPad, pongan Ajustes &gt; Pantalla y brillo &gt; Bloqueo automático en <i>Nunca</i> mientras juegan.</li>
-      <li>Gana la que llegue primero a los puntos que acuerden (por ejemplo 7), o la que tenga más cuando se termine el vino.</li>
-    </ul>
-    <button type="button" class="go" id="rClose">Entendido, a jugar</button>
-  </div>
-</div>
-
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menú">
-  <div>
-    <button type="button" id="mWho">Cambiar de jugadora o usar como mesa</button>
-    <button type="button" onclick="location.href='/cruzadas/'">Jugar palabras cruzadas</button>
-    <button type="button" id="mSkip">Saltear ronda (otra carta negra)</button>
-    <button type="button" class="danger" id="mNew">Nueva partida (borra los puntos)</button>
-    <button type="button" id="mClose">Cerrar</button>
-    <button type="button" id="mRules">Cómo se juega</button>
-  </div>
-</div>
-
-<script>
-{
-const PLAYERS = ['Lore','Juji','Ceci'];
-const TIA = 'Tia';
-const MESA = 'Mesa';
-const TIA_NAME = 'la Tía Chuchi';
-const HAND = 7;
-const ROOT = 'partidas/viaje';
-
-let B = [], W = [];
-let clave = '';
-try { clave = localStorage.getItem('clh-clave') || ''; } catch (e) {}
-const wt = i => W[((i % W.length) + W.length) % W.length] || '';
-
-// Mini-base de datos en vivo sobre el Worker de Cloudflare: guarda en /api/set y escucha cambios por WebSocket.
-function makeDb(getRole, onMesas){
-  const docs = {}, subs = {};
-  let ready = false, ws = null, retry = 500;
-  const snap = p => { const d = docs[p]; return { id: p.split('/').pop(), exists: d != null, data: () => d, metadata: { fromCache: !ready, hasPendingWrites: false } }; };
-  const emit = p => (subs[p] || []).forEach(f => f(snap(p)));
-  const applyAll = all => { ready = true; const keys = new Set([...Object.keys(docs), ...Object.keys(all)]); for (const k in docs) delete docs[k]; Object.assign(docs, all); keys.forEach(emit); Object.keys(subs).forEach(k => keys.has(k) || emit(k)); };
-  async function pull(){ try { const r = await fetch('/api/state', { cache: 'no-store', headers: { 'x-clave': clave } }); if (r.ok) applyAll((await r.json()).docs); } catch (e) {} }
-  function sendRole(){ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ rol: getRole() === 'Mesa' ? 'mesa' : 'celu' })); }
-  function connect(){
-    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?clave=' + encodeURIComponent(clave)); } catch (e) { return setTimeout(connect, retry); }
-    ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.mesas != null) onMesas(m.mesas); if (m.docs) applyAll(m.docs); else if (m.path) { if (m.data == null) delete docs[m.path]; else docs[m.path] = m.data; emit(m.path); } };
-    ws.onopen = () => { retry = 500; sendRole(); };
-    ws.onclose = () => { ws = null; onMesas(0); retry = Math.min(retry * 2, 8000); setTimeout(connect, retry); };
-  }
-  connect(); pull();
-  setInterval(pull, 12000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); if (!ws) connect(); } });
-  return { sendRole, doc: path => ({ path,
-    get: async () => snap(path),
-    set: async data => {
-      const r = await fetch('/api/set', { method: 'POST', headers: { 'content-type': 'application/json', 'x-clave': clave }, body: JSON.stringify({ path, data }) }).catch(() => null);
-      if (!r || !r.ok) throw { code: 'unavailable' };
-      docs[path] = data; emit(path);
-    },
-    onSnapshot: (fn) => { (subs[path] = subs[path] || []).push(fn); if (ready) setTimeout(() => fn(snap(path))); return () => { subs[path] = subs[path].filter(f => f !== fn); }; }
-  }) };
-}
-
-const $ = id => document.getElementById(id);
-const app = $('app');
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const say = t => { $('msg').textContent = t || ''; };
-
-function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function shuffled(n, seed){ const r = rng(seed), a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const cache = {};
-function order(kind, seed, cycle){ const k = kind + seed + ':' + cycle; return cache[k] || (cache[k] = shuffled(kind === 'w' ? W.length : B.length, seed * 7 + cycle * 131 + (kind === 'w' ? 1 : 2))); }
-function white(seed, k){ return order('w', seed, Math.floor(k / W.length))[k % W.length]; }
-function blackId(g){ const r = g.round + (g.skip || 0); return order('b', g.seed, Math.floor(r / B.length))[r % B.length]; }
-const pickOf = text => Math.max(1, (text.match(/___/g) || []).length);
-// Each player draws from her own lane of the shuffled deck (k = 4n + slot), so no two phones ever hand out the same card.
-const draw = (seed, slot, n) => white(seed, 4 * n + slot);
-const tiaCards = (g, pick) => Array.from({length: pick}, (_, j) => draw(g.seed, 3, g.round * 3 + j));
-const judgeOf = g => PLAYERS[(g.round + g.first) % 3];
-
-function fill(text, ids, cls){
-  const parts = text.split('___');
-  const ans = (ids || []).map(i => `<span class="${cls}">${esc(wt(i).replace(/\.$/, ''))}</span>`);
-  if (parts.length === 1) return esc(text) + (ans.length ? '<br><br>' + ans.join(' ') : '');
-  // En el medio de la frase va en minúscula, salvo que arranque con un nombre propio.
-  const common = w => /^(Un|Una|Unos|Unas|El|La|Los|Las|Lo|Que|Mi|Mis|Tu|Tus|Tres|Cuatro|Nueve|Dos|Todo|Nada|Ser|Ni|Las|Llegar|[A-ZÁÉÍÓÚ][a-záéíóúñ]+(ar|er|ir|arse|erse|irse|arle|erle|irle|arte|erte))$/.test(w);
-  const low = (p, i) => /[a-záéíóúñ,] $/.test(p) && ids[i] != null && common(wt(ids[i]).split(/[\s,.]/)[0]) ? `<span class="${cls}">${esc(wt(ids[i]).charAt(0).toLowerCase() + wt(ids[i]).slice(1).replace(/\.$/, ''))}</span>` : ans[i];
-  return parts.map((p, i) => esc(p) + (i < parts.length - 1 ? (low(p, i) || '<span class="blank"></span>') : '')).join('');
-}
-
-let mesaOn = false, handLoaded = false, db = null, me = null, game = null, hand = null, plays = {}, sel = [], choice = null, busy = false, loaded = false;
-try { me = localStorage.getItem('clh-me'); } catch (e) {}
-if (!PLAYERS.includes(me) && me !== MESA) me = null;
-
-const gRef = () => db.doc(ROOT);
-const hRef = n => db.doc(ROOT + '/manos/' + n);
-const pRef = n => db.doc(ROOT + '/jugadas/' + n);
-
-async function write(fn){
-  if (busy) return; busy = true; say('');
-  try { await fn(); }
-  catch (e) {
-    say('Se cortó la conexión, probá de nuevo.');
-  }
-  busy = false; render();
-}
-
-function newGame(){
-  return write(() => gRef().set({ seed: Math.floor(Math.random() * 1e9), round: 0, skip: 0, first: Math.floor(Math.random() * 3), phase: 'jugando', scores: { Lore: 0, Juji: 0, Ceci: 0, Tia: 0 }, win: null }));
-}
-
-async function ensureHand(){
-  if (!game || !PLAYERS.includes(me) || busy || !handLoaded) return;
-  if (hand && hand.seed === game.seed) return;
-  const slot = PLAYERS.indexOf(me);
-  const cards = Array.from({length: HAND}, (_, n) => draw(game.seed, slot, n));
-  hand = { seed: game.seed, n: HAND, hand: cards };
-  await write(() => hRef(me).set(hand));
-}
-
-function currentPlays(){
-  const out = {};
-  for (const p of PLAYERS){ const d = plays[p]; if (d && d.seed === game.seed && d.rk === rk(game)) out[p] = d.cards; }
-  return out;
-}
-
-function candidates(pick){
-  const cp = currentPlays(), jz = judgeOf(game);
-  const list = PLAYERS.filter(p => p !== jz && cp[p]).map(p => ({ who: p, cards: cp[p] }));
-  list.push({ who: TIA, cards: tiaCards(game, pick) });
-  const o = shuffled(list.length, game.seed + game.round * 17 + 5);
-  return o.map(i => list[i]);
-}
-
-const rk = g => g.round + ':' + (g.skip || 0);
-const nameOf = w => w === TIA ? TIA_NAME : w;
-
-async function loadCards(){
-  if (!clave) return false;
-  try {
-    const r = await fetch('/api/cartas', { cache: 'no-store', headers: { 'x-clave': clave } });
-    if (r.status === 401) { try { localStorage.removeItem('clh-clave'); } catch (e) {} clave = ''; return false; }
-    if (!r.ok) { app.innerHTML = '<div class="note">Todavía no hay cartas cargadas en el servidor.</div>'; return null; }
-    const m = await r.json(); B = m.negras; W = m.blancas; return true;
-  } catch (e) { app.innerHTML = '<div class="note">No hay conexión. Revisá la señal y recargá.</div>'; return null; }
-}
-
-function askClave(err){
-  app.innerHTML = `<form class="clave" id="claveForm"><p class="lede">Este juego es solo para nosotras. Poné la clave del grupo.</p>
-    <label for="claveIn">Clave</label><input id="claveIn" autocomplete="off" autocapitalize="none" spellcheck="false">
-    <button class="go" type="submit">Entrar</button><p class="msg">${err ? 'Esa no es. Probá de nuevo.' : ''}</p></form>`;
-  const f = $('claveForm');
-  f.onsubmit = async e => {
-    e.preventDefault();
-    clave = $('claveIn').value.trim();
-    if (!clave) return;
-    try { localStorage.setItem('clh-clave', clave); } catch (x) {}
-    const ok = await loadCards();
-    if (ok) { db = makeDb(() => me, n => { if (mesaOn !== n > 0) { mesaOn = n > 0; render(); } }); render(); start(); }
-    else if (ok === false) askClave(true);
-  };
-  $('claveIn').focus();
-}
-
-function render(){
-  document.body.classList.toggle('mesa', me === MESA);
-  if (!me) {
-    app.innerHTML = `<p class="lede">Abran este link en los tres celus y cada una toca su nombre. Si tienen un iPad o una tablet, pueden ponerlo en el medio como mesa: es opcional.</p>
-      <div class="who">${PLAYERS.map(p => `<button type="button" data-me="${p}">Soy ${p}</button>`).join('')}
-      <button type="button" class="mesaBtn" data-me="${MESA}">Soy la mesa (iPad en el medio, opcional)</button>
-      <button type="button" class="ghost" data-act="rules">Cómo se juega</button></div>`;
-    return;
-  }
-  if (!db) {
-    app.innerHTML = `<div class="note">Conectando con la mesa…</div>`;
-    return;
-  }
-  if (!game) {
-    app.innerHTML = `<div class="note">${loaded ? 'Todavía no hay partida.' : 'Buscando la partida…'}</div>
-      ${loaded ? '<button class="go" type="button" data-act="new">Empezar partida</button>' : ''}`;
-    return;
-  }
-  const jz = judgeOf(game), amJudge = jz === me;
-  const bt = B[blackId(game)], pick = pickOf(bt);
-  const cp = currentPlays();
-  const waiting = PLAYERS.filter(p => p !== jz && !cp[p]);
-  const s = game.scores || {};
-  let h = `<div class="score">${[...PLAYERS, TIA].map(p => `<div class="chip${p === me ? ' me' : ''}${p === jz ? ' jz' : ''}"><b>${s[p] || 0}</b>${p === TIA ? 'Tía Chuchi' : p}${p === jz ? ' · jueza' : ''}</div>`).join('')}</div>`;
-  h += `<p class="status">Ronda ${game.round + 1} · ${amJudge ? 'Sos la jueza: leé la carta en voz alta' : 'Jueza: ' + esc(jz)}${me !== MESA ? (mesaOn ? ' · Con iPad en la mesa' : ' · Sin iPad') : ''}</p>`;
-
-  const win = game.phase === 'resultado' ? game.win : null;
-  if (me === MESA) return renderMesa(h, bt, pick, cp, waiting, jz, win);
-  const shown = win ? win.cards : (choice ? choice.cards : (!amJudge && cp[me] ? cp[me] : sel.map(i => hand && hand.hand[i]).filter(x => x != null)));
-  h += `<div class="black">${fill(bt, shown, 'fill')}${pick > 1 ? `<span class="pick">Elegí ${pick}</span>` : ''}<span class="tag">Contra la Humanidad</span></div>`;
-
-  if (win) {
-    h += `<div class="note">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. La Tía del grupo les ganó a todas: al rincón de la vergüenza.' : '.'}</div>`;
-    h += `<div class="list">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${c.cards.map(i => esc(wt(i))).join(' / ')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
-    h += `<button class="go" type="button" data-act="next">Siguiente ronda</button>`;
-  } else if (!waiting.length) {
-    const cs = candidates(pick);
-    h += `<div class="note">${amJudge ? (mesaOn ? 'Leelas en voz alta (también están en el iPad), tocá la que más te hizo reír y confirmá.' : 'Leelas en voz alta, tocá la que más te hizo reír y confirmá.') : `${esc(jz)} está eligiendo…`}</div>`;
-    h += `<div class="list">${cs.map((c, i) => `<button type="button" class="white${choice && choice.who === c.who ? ' sel' : ''}" ${amJudge ? `data-cand="${i}"` : 'disabled'}>${c.cards.map(x => esc(wt(x))).join(' / ')}</button>`).join('')}</div>`;
-    if (amJudge) h += `<button class="go" type="button" data-act="crown" ${choice ? '' : 'disabled'}>Esta gana</button>`;
-  } else if (amJudge) {
-    h += `<div class="note">Esperando a <strong>${waiting.map(esc).join(' y ')}</strong>. Esta ronda no jugás: vos juzgás.</div>`;
-  } else if (cp[me]) {
-    h += `<div class="note">Listo, ya jugaste. ${waiting.length ? 'Esperando a <strong>' + waiting.map(esc).join(' y ') + '</strong>.' : ''}</div>`;
-  } else if (hand && hand.seed === game.seed) {
-    h += `<div class="hand">${hand.hand.map((id, i) => { const k = sel.indexOf(i); return `<button type="button" class="white${k >= 0 ? ' sel' : ''}" data-card="${i}">${esc(wt(id))}${k >= 0 && pick > 1 ? `<span class="n">${k + 1}</span>` : ''}</button>`; }).join('')}</div>`;
-    h += `<button class="go" type="button" data-act="play" ${sel.length === pick ? '' : 'disabled'}>${sel.length === pick ? 'Jugar' : `Elegí ${pick - sel.length} carta${pick - sel.length > 1 ? 's' : ''}`}</button>`;
-  } else {
-    h += `<div class="note">Repartiendo tus cartas…</div>`;
-  }
-  app.innerHTML = h;
-}
-
-function renderMesa(h, bt, pick, cp, waiting, jz, win){
-  h += `<div class="black">${fill(bt, win ? win.cards : [], 'fill')}${pick > 1 ? `<span class="pick">Elegí ${pick}</span>` : ''}<span class="tag">Contra la Humanidad</span></div>`;
-  if (win) {
-    h += `<div class="note big">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. La Tía del grupo les ganó a todas: al rincón de la vergüenza.' : '.'}</div>`;
-    h += `<div class="list mlist">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${fill(bt, c.cards, 'hl')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
-    h += `<button class="go" type="button" data-act="next">Siguiente ronda</button>`;
-  } else if (!waiting.length) {
-    h += `<div class="note big"><strong>${esc(jz)}</strong>, leé las opciones en voz alta y elegí en tu celu.</div>`;
-    h += `<div class="list mlist">${candidates(pick).map(c => `<div class="white">${fill(bt, c.cards, 'hl')}</div>`).join('')}</div>`;
-  } else {
-    const done = PLAYERS.filter(p => p !== jz && cp[p]);
-    h += `<div class="note big">${esc(jz)} lee la carta. Falta${waiting.length > 1 ? 'n' : ''}: <strong>${waiting.map(esc).join(' y ')}</strong>${done.length ? ` · Ya jugó: ${done.map(esc).join(', ')}` : ''}</div>`;
-  }
-  app.innerHTML = h;
-}
-
-app.addEventListener('click', e => {
-  const t = e.target.closest('button'); if (!t || t.disabled) return;
-  if (t.dataset.me) { me = t.dataset.me; try { localStorage.setItem('clh-me', me); } catch (x) {} hand = null; render(); start(); if (db) db.sendRole(); return; }
-  if (t.dataset.card != null) {
-    const i = +t.dataset.card, pick = pickOf(B[blackId(game)]), k = sel.indexOf(i);
-    if (k >= 0) sel.splice(k, 1); else { if (sel.length >= pick) sel.shift(); sel.push(i); }
-    render(); return;
-  }
-  if (t.dataset.cand != null) { choice = candidates(pickOf(B[blackId(game)]))[+t.dataset.cand]; render(); return; }
-  const act = t.dataset.act;
-  if (act === 'rules') openRules();
-  if (act === 'new') newGame();
-  if (act === 'play') {
-    const cards = sel.map(i => hand.hand[i]);
-    const slot = PLAYERS.indexOf(me);
-    const rest = hand.hand.filter((_, i) => !sel.includes(i));
-    let n = hand.n;
-    while (rest.length < HAND) rest.push(draw(game.seed, slot, n++));
-    write(async () => {
-      await pRef(me).set({ seed: game.seed, rk: rk(game), cards });
-      hand = { seed: game.seed, n, hand: rest };
-      await hRef(me).set(hand);
-      sel = [];
-    });
-  }
-  if (act === 'crown' && choice) {
-    const g = JSON.parse(JSON.stringify(game)); g.scores[choice.who] = (g.scores[choice.who] || 0) + 1; g.phase = 'resultado'; g.win = { who: choice.who, cards: choice.cards };
-    write(async () => { await gRef().set(g); choice = null; });
-  }
-  if (act === 'next') {
-    const g = JSON.parse(JSON.stringify(game)); g.round += 1; g.phase = 'jugando'; g.win = null;
-    write(() => gRef().set(g));
-  }
-});
-
-const rulesEl = $('rules');
-const openRules = () => { sheet.classList.remove('on'); rulesEl.classList.add('on'); rulesEl.scrollTop = 0; $('rClose').focus({ preventScroll: true }); };
-$('mRules').onclick = openRules;
-$('rClose').onclick = () => rulesEl.classList.remove('on');
-const sheet = $('sheet');
-$('menuBtn').onclick = () => sheet.classList.add('on');
-$('mClose').onclick = () => sheet.classList.remove('on');
-sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove('on'); };
-$('mWho').onclick = () => { me = null; if (db) db.sendRole(); try { localStorage.removeItem('clh-me'); } catch (x) {} sheet.classList.remove('on'); render(); };
-$('mSkip').onclick = () => { sheet.classList.remove('on'); if (game && game.phase === 'jugando') { const g = JSON.parse(JSON.stringify(game)); g.skip = (g.skip || 0) + 1; write(() => gRef().set(g)); } };
-let armed = false;
-$('mNew').onclick = () => {
-  if (!armed) { armed = true; $('mNew').textContent = 'Tocá de nuevo para confirmar'; setTimeout(() => { armed = false; $('mNew').textContent = 'Nueva partida (borra los puntos)'; }, 4000); return; }
-  armed = false; $('mNew').textContent = 'Nueva partida (borra los puntos)'; sheet.classList.remove('on'); sel = []; choice = null; newGame();
-};
-
-let subs = [], handSub = null;
-function start(){
-  if (!db || !me) return;
-  if (!subs.length) {
-    const timer = setTimeout(() => { loaded = true; if (!game) say('La mesa tarda en responder. Revisá la señal.'); render(); }, 10000);
-    subs.push(gRef().onSnapshot(snap => {
-      if (!snap.metadata.fromCache) { clearTimeout(timer); loaded = true; say(''); }
-      const prev = game; game = snap.exists ? snap.data() : null;
-      if (!prev || !game || prev.round !== game.round || prev.seed !== game.seed || prev.skip !== game.skip) { sel = []; choice = null; }
-      render(); ensureHand();
-    }, () => { clearTimeout(timer); loaded = true; say('Se perdió la conexión con la mesa. Recargá la página.'); render(); }));
-    for (const p of PLAYERS) subs.push(pRef(p).onSnapshot(snap => { plays[p] = snap.exists ? snap.data() : null; render(); }, () => {}));
-  }
-  if (handSub) { handSub(); handSub = null; }
-  if (!PLAYERS.includes(me)) return;
-  hand = null; handLoaded = false;
-  const who = me;
-  handSub = hRef(who).onSnapshot(snap => { if (who !== me) return; if (snap.metadata.fromCache && !snap.exists) return; handLoaded = true; if (busy) return; hand = snap.exists ? snap.data() : null; render(); ensureHand(); }, () => {});
-}
-
-render();
-(async () => {
-  if (!(await loadCards())) return askClave();
-  db = makeDb(() => me, n => { if (mesaOn !== n > 0) { mesaOn = n > 0; render(); } }); render(); start();
-})();
-}
-</script>
 </body>
 </html>

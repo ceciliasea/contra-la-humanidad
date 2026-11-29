@@ -6,7 +6,7 @@ import { cargarDiccionario, existe } from './diccionario.js';
 
 const COLOR_FIJO = { lore: '#e0195f', juji: '#1f6fd6', ceci: '#c25f00' };
 const PALETA = ['#7b3fd1', '#0f8a5f', '#00838f', '#8d6e00', '#3949ab', '#d84315'];
-const MAX_JUG = 4;
+const MAX_JUG = 6;
 const LETRA = /^[A-ZÑ]$/;
 
 export class Crucigrama extends DurableObject {
@@ -14,7 +14,16 @@ export class Crucigrama extends DurableObject {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       this.g = (await ctx.storage.get('juego')) || this.vacio([], 0);
+      this.sala = (await ctx.storage.get('sala')) || null;
       await ctx.storage.delete('s'); // restos de la versión crucigrama
+      // El historial ahora vive en el registro general (src/salas.js): pasamos el que hubiera quedado acá.
+      const viejo = await ctx.storage.get('historial');
+      if (viejo) {
+        try {
+          const r = await this.registro('/resultados', viejo.map((p) => ({ ...p, sala: this.sala || 'viaje' })));
+          if (r.ok) await ctx.storage.delete('historial');
+        } catch (e) {}
+      }
     });
   }
 
@@ -27,9 +36,36 @@ export class Crucigrama extends DurableObject {
     return i < 0 ? null : g.jugadores[(i + 1) % g.jugadores.length].id;
   }
 
-  guardar() { return this.ctx.storage.put('juego', this.g); }
+  registro(ruta, datos) {
+    const stub = this.env.SALAS.get(this.env.SALAS.idFromName('registro'));
+    return stub.fetch('https://registro' + ruta, { method: 'POST', body: JSON.stringify(datos) });
+  }
+
+  async guardar() {
+    await this.ctx.storage.put('juego', this.g);
+    this.reportar();
+  }
+
+  // Avisamos al registro solo si cambió algo de lo que se ve en la lista de partidas.
+  reportar() {
+    if (!this.sala) return;
+    const g = this.g;
+    const resumen = { sala: this.sala, fase: g.fase, jugadoras: g.jugadores.map((j) => ({ nombre: j.nombre, color: j.color, puntos: j.puntos })), turno: g.fase === 'jugando' && g.jugadores[g.turno] ? g.jugadores[g.turno].nombre : null, bolsa: g.bolsa.length };
+    const clave = JSON.stringify(resumen);
+    if (clave === this.ultimoReporte && Date.now() - (this.ultimoReporteT || 0) < 6e5) return;
+    this.ultimoReporte = clave; this.ultimoReporteT = Date.now();
+    this.ctx.waitUntil(this.registro('/reportar', resumen).catch(() => {}));
+  }
 
   jugadorDe(pid) { return this.g.jugadores.find((j) => j.pid === pid); }
+
+  agregar(pid, nombre) {
+    const g = this.g, usados = g.jugadores.map((x) => x.color), fijo = COLOR_FIJO[nombre.toLowerCase()];
+    const color = (fijo && !usados.includes(fijo) && fijo) || PALETA.find((x) => !usados.includes(x)) || PALETA[0];
+    const j = { pid, id: 'j' + g.sig++, nombre, color, puntos: 0 };
+    g.jugadores.push(j);
+    return j;
+  }
 
   vista(pid) {
     const g = this.g, yo = this.jugadorDe(pid);
@@ -41,6 +77,7 @@ export class Crucigrama extends DurableObject {
       atril: yo ? g.atriles[pid] || [] : [],
       ultima: g.ultima ? { id: g.ultima.id, celdas: g.ultima.celdas, palabras: g.ultima.palabras, puntos: g.ultima.puntos } : null,
       log: g.log.slice(-6),
+      sala: this.sala,
     };
   }
 
@@ -53,6 +90,9 @@ export class Crucigrama extends DurableObject {
 
   async fetch(req) {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Esperaba WebSocket', { status: 426 });
+    const sala = req.headers.get('x-sala');
+    if (sala && sala !== this.sala) { this.sala = sala; await this.ctx.storage.put('sala', sala); }
+    this.reportar();
     const [cliente, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({});
@@ -79,6 +119,10 @@ export class Crucigrama extends DurableObject {
     if (ganadora) { ganadora.puntos += resto; this.anotar(`${ganadora.nombre} se quedó sin fichas y suma ${resto} de las demás.`); }
     else this.anotar('Todas pasaron: se terminó la partida.');
     g.fase = 'fin';
+    // Mandamos el resultado al registro general para el ranking.
+    const max = Math.max(...g.jugadores.map((j) => j.puntos));
+    const res = { fecha: Date.now(), sala: this.sala, jugadoras: g.jugadores.map((j) => ({ nombre: j.nombre, color: j.color, puntos: j.puntos, gano: j.puntos === max })) };
+    this.ctx.waitUntil(this.registro('/resultados', [res]).catch(() => {}));
   }
 
   error(ws, txt) { try { ws.send(JSON.stringify({ t: 'error', txt })); } catch (e) {} }
@@ -92,14 +136,10 @@ export class Crucigrama extends DurableObject {
       const pid = String(m.pid || '');
       const nombre = String(m.nombre || '').trim().slice(0, 14);
       if (!/^[a-z0-9-]{4,40}$/i.test(pid) || !nombre) return;
-      ws.serializeAttachment({ pid });
+      ws.serializeAttachment({ pid, nombre });
       let j = this.jugadorDe(pid);
       if (j) j.nombre = nombre;
-      else if (g.fase === 'sala' && g.jugadores.length < MAX_JUG) {
-        const usados = g.jugadores.map((x) => x.color);
-        const color = (COLOR_FIJO[nombre.toLowerCase()] && !usados.includes(COLOR_FIJO[nombre.toLowerCase()]) && COLOR_FIJO[nombre.toLowerCase()]) || PALETA.find((x) => !usados.includes(x)) || PALETA[0];
-        g.jugadores.push({ pid, id: 'j' + g.sig++, nombre, color, puntos: 0 });
-      }
+      else if (g.fase === 'sala' && g.jugadores.length < MAX_JUG) this.agregar(pid, nombre);
       await this.guardar();
       this.difundir();
       return;
@@ -120,9 +160,23 @@ export class Crucigrama extends DurableObject {
       try { dic = await cargarDiccionario(this.env); } catch (e) { return this.error(ws, 'No pude cargar el diccionario. Probá de nuevo.'); }
     }
 
-    const pid = (ws.deserializeAttachment() || {}).pid;
-    const yo = pid && this.jugadorDe(pid);
-    if (!yo) return this.error(ws, 'Mirás la partida desde afuera: esperá a que termine para sumarte.');
+    const att = ws.deserializeAttachment() || {};
+    const pid = att.pid;
+    let yo = pid && this.jugadorDe(pid);
+
+    // Sumarse a una partida que ya empezó: entra al final de la ronda con 7 fichas.
+    if (m.t === 'sumarme' && !yo && pid && att.nombre && g.fase === 'jugando') {
+      if (g.jugadores.length >= MAX_JUG) return this.error(ws, `Ya son ${MAX_JUG}: es el máximo.`);
+      if (g.bolsa.length < ATRIL) return this.error(ws, 'Quedan muy pocas fichas en la bolsa para sumarse.');
+      yo = this.agregar(pid, att.nombre);
+      g.atriles[pid] = [];
+      this.robar(pid, ATRIL);
+      this.anotar(`${yo.nombre} se sumó a la partida.`);
+      await this.guardar();
+      this.difundir();
+      return;
+    }
+    if (!yo) return this.error(ws, 'Estás mirando la partida. Tocá “Sumarme” para jugar.');
     const miTurno = g.fase === 'jugando' && g.jugadores[g.turno] === yo;
 
     if (m.t === 'salir' && g.fase === 'sala') {
