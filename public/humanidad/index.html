@@ -111,7 +111,7 @@ body.mesa .rbox{font-size:19px}
       <li><b>La jueza</b> (resaltada en amarillo en el marcador) lee la carta negra en voz alta. Esa ronda no juega. Le toca a una distinta cada ronda.</li>
       <li><b>Las otras dos</b> eligen la carta blanca que mejor (o peor) complete la frase y tocan <i>Jugar</i>. Antes de jugar ven cómo queda la frase. Si la carta dice <i>Elegí 2</i>, se tocan dos cartas en orden: la 1 va en el primer espacio y la 2 en el segundo.</li>
       <li><b>Comodines:</b> las cartas amarillas tienen dos espacios en blanco. Si jugás una, escribís las dos palabras que quieras y la carta se juega así de completa. Ojo: la jueza la ve con tus palabras.</li>
-      <li><b>La Tía Chuchi</b>, la tía del grupo de WhatsApp, tira una carta al azar. Juega sola, siempre. Si le toca un comodín, lo completa con lo primero que se le cruza.</li>
+      <li><b>La Tía Milva Agina</b> (sí, la del hisopado positivo en zona Hospital Luján) tira una carta al azar. Juega sola, siempre. Si le toca un comodín, lo completa con lo primero que se le cruza.</li>
       <li>Cuando jugaron las dos, aparecen las tres respuestas mezcladas, sin nombre. La jueza las lee en voz alta, toca la que más la hizo reír y confirma con <i>Esta gana</i>.</li>
       <li>La ganadora suma un punto y se ve quién jugó cada carta. Si gana la Tía, todas al rincón de la vergüenza.</li>
       <li>Cualquiera toca <i>Siguiente ronda</i>. Las cartas que jugaron se reponen solas.</li>
@@ -148,7 +148,7 @@ body.mesa .rbox{font-size:19px}
 const PLAYERS = ['Lore','Juji','Ceci'];
 const TIA = 'Tia';
 const MESA = 'Mesa';
-const TIA_NAME = 'la Tía Chuchi';
+const TIA_NAME = 'la Tía Milva Agina';
 const HAND = 7;
 const ROOT = 'partidas/viaje';
 
@@ -325,7 +325,7 @@ function render(){
   const cp = currentPlays();
   const waiting = PLAYERS.filter(p => p !== jz && !cp[p]);
   const s = game.scores || {};
-  let h = `<div class="score">${[...PLAYERS, TIA].map(p => `<div class="chip${p === me ? ' me' : ''}${p === jz ? ' jz' : ''}"><b>${s[p] || 0}</b>${p === TIA ? 'Tía Chuchi' : p}${p === jz ? ' · jueza' : ''}</div>`).join('')}</div>`;
+  let h = `<div class="score">${[...PLAYERS, TIA].map(p => `<div class="chip${p === me ? ' me' : ''}${p === jz ? ' jz' : ''}"><b>${s[p] || 0}</b>${p === TIA ? 'Tía Milva' : p}${p === jz ? ' · jueza' : ''}</div>`).join('')}</div>`;
   h += `<p class="status">Ronda ${game.round + 1} · ${amJudge ? 'Sos la jueza: leé la carta en voz alta' : 'Jueza: ' + esc(jz)}${me !== MESA ? (mesaOn ? ' · Con iPad en la mesa' : ' · Sin iPad') : ''}</p>`;
 
   const win = game.phase === 'resultado' ? game.win : null;
@@ -334,7 +334,7 @@ function render(){
   h += `<div class="black" id="blackCard">${blackInner(bt, shown, pick)}</div>`;
 
   if (win) {
-    h += `<div class="note">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. La Tía del grupo les ganó a todas: al rincón de la vergüenza.' : '.'}</div>`;
+    h += `<div class="note">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. Les ganó Milva Agina: todas al rincón de la vergüenza.' : '.'}</div>`;
     h += `<div class="list">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${c.cards.map(x => esc(toText(x))).join(' / ')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
     h += `<button class="go" type="button" data-act="next">Siguiente ronda</button>`;
   } else if (!waiting.length) {
@@ -384,7 +384,7 @@ app.addEventListener('input', e => {
 function renderMesa(h, bt, pick, cp, waiting, jz, win){
   h += `<div class="black">${fill(bt, win ? win.cards : [], 'fill')}${pick > 1 ? `<span class="pick">Elegí ${pick}</span>` : ''}<span class="tag">Contra la Humanidad</span></div>`;
   if (win) {
-    h += `<div class="note big">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. La Tía del grupo les ganó a todas: al rincón de la vergüenza.' : '.'}</div>`;
+    h += `<div class="note big">Ganó <strong>${esc(nameOf(win.who))}</strong>${win.who === TIA ? '. Les ganó Milva Agina: todas al rincón de la vergüenza.' : '.'}</div>`;
     h += `<div class="list mlist">${candidates(pick).map(c => `<div class="white${c.who === win.who ? ' win' : ' dim'}">${fill(bt, c.cards, 'hl')}<span class="tag">${esc(nameOf(c.who))}</span></div>`).join('')}</div>`;
     h += `<button class="go" type="button" data-act="next">Siguiente ronda</button>`;
   } else if (!waiting.length) {

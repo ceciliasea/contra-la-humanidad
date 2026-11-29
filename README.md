@@ -11,7 +11,7 @@ Juego de cartas zarpado para Lore, Juji y Ceci, para jugar con 3 celus y, si qui
 3. Una toca *Empezar partida*. A cada una le tocan 7 cartas blancas que solo ve en su celu.
 4. Cada ronda hay una **jueza** (resaltada en amarillo) que lee la carta negra en voz alta y no juega. Le toca a una distinta cada ronda.
 5. Las otras dos eligen su carta blanca y tocan *Jugar*. Si la carta dice *Elegí 2*, se tocan dos cartas en orden.
-6. **La Tía Chuchi** (la tía del grupo de WhatsApp) tira una carta al azar.
+6. **La Tía** tira una carta al azar.
 7. La jueza lee las tres respuestas mezcladas, elige la que más la hizo reír y confirma. La ganadora suma un punto. Si gana la Tía, todas al rincón de la vergüenza.
 8. Cualquiera toca *Siguiente ronda*.
 
