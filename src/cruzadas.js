@@ -43,7 +43,11 @@ export class Crucigrama extends DurableObject {
 
   async guardar() {
     await this.ctx.storage.put('juego', this.g);
-    // Avisamos al registro solo si cambió algo de lo que se ve en la lista de partidas.
+    this.reportar();
+  }
+
+  // Avisamos al registro solo si cambió algo de lo que se ve en la lista de partidas.
+  reportar() {
     if (!this.sala) return;
     const g = this.g;
     const resumen = { sala: this.sala, fase: g.fase, jugadoras: g.jugadores.map((j) => ({ nombre: j.nombre, color: j.color, puntos: j.puntos })), turno: g.fase === 'jugando' && g.jugadores[g.turno] ? g.jugadores[g.turno].nombre : null, bolsa: g.bolsa.length };
@@ -88,6 +92,7 @@ export class Crucigrama extends DurableObject {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Esperaba WebSocket', { status: 426 });
     const sala = req.headers.get('x-sala');
     if (sala && sala !== this.sala) { this.sala = sala; await this.ctx.storage.put('sala', sala); }
+    this.reportar();
     const [cliente, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({});
