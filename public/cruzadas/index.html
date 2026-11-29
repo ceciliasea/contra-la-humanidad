@@ -117,6 +117,23 @@ details.log p{margin:2px 0}
 .defs .base{border-left:3px solid var(--fuc);padding-left:10px;margin-top:6px}
 .defs .links{display:flex;gap:12px;font-size:14px;font-weight:700}
 .defs .links a{color:inherit}
+.rooms{display:grid;gap:14px;margin:8px 4px}
+.rooms h2{margin:6px 0 0;font-size:18px;font-weight:900}
+.rooms ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rooms li a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;background:var(--paper);color:#141414;text-decoration:none;border-radius:14px;padding:12px 14px;border:3px solid transparent}
+.rooms li a:focus-visible{border-color:var(--fuc);outline:0}
+.rooms li b{font-size:19px;font-weight:900;text-transform:capitalize}
+.rooms li small{display:block;color:#5d564c;font-size:13px;font-weight:600;margin-top:2px}
+.rooms li .who{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:14px;font-weight:800}
+.rooms li .who i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.rooms li .tag{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;border-radius:99px;padding:4px 10px;background:#e9dfca;white-space:nowrap}
+.rooms li .tag.jugando{background:var(--fuc);color:#fff}
+.rooms li .tag.sala{background:var(--hl)}
+.rooms .new{display:grid;grid-template-columns:1fr auto;gap:8px}
+.rooms .new input{font:inherit;font-weight:700;font-size:17px;min-height:52px;border-radius:12px;border:2px solid #d8cdb9;padding:8px 12px;background:var(--paper);color:#141414}
+.rooms .new button{min-height:52px;font-size:17px}
+.rooms .empty{color:var(--muted);margin:0}
+.join{margin:0 4px 8px;width:calc(100% - 8px)}
 @media (prefers-reduced-motion:reduce){.toast,.rk{transition:none}}
 </style>
 </head>
@@ -126,6 +143,14 @@ details.log p{margin:2px 0}
     <h1>Palabras cruzadas<small><span class="dot" id="dot"></span><span id="sub">Conectando…</span></small></h1>
     <button class="ghost" id="menuBtn" type="button">Menú</button>
   </header>
+
+  <section class="rooms hidden" id="rooms">
+    <h2>Armá una partida nueva</h2>
+    <div class="new"><input id="roomName" maxlength="24" placeholder="Nombre (ej: playa, médano)" autocomplete="off" aria-label="Nombre de la partida nueva"><button type="button" class="hot" id="roomCreate">Crear</button></div>
+    <h2>Partidas de los últimos días</h2>
+    <ul id="roomList"><li class="empty">Cargando…</li></ul>
+    <div class="hof" id="hofHome"></div>
+  </section>
 
   <section class="lobby hidden" id="lobby">
     <p style="font-size:18px;font-weight:700">Júntense en la sala. Cuando estén todas, cualquiera toca Empezar.</p>
@@ -139,6 +164,7 @@ details.log p{margin:2px 0}
   <section class="hidden" id="game">
     <div class="score" id="score"></div>
     <p class="status" id="status"></p>
+    <button type="button" class="hot join hidden" id="joinBtn">Sumarme a la partida</button>
     <div class="last hidden" id="last"><span id="lastTxt"></span></div>
     <div class="boardwrap"><div class="board" id="board" aria-label="Tablero"></div></div>
     <div class="tools"><button type="button" id="zoomBtn">Agrandar tablero</button></div>
@@ -164,6 +190,7 @@ details.log p{margin:2px 0}
     <button type="button" id="mLeave">Salir de la sala</button>
     <button type="button" id="mHof">Ranking y últimas partidas</button>
     <button type="button" class="dark" id="mNew">Terminar y volver a la sala</button>
+    <a class="btn" href="/cruzadas/" id="mRooms">Cambiar de partida</a>
     <a class="btn" href="/">Volver al inicio</a>
     <button type="button" id="mClose">Cerrar</button>
     <p class="rules">Cómo se juega: en tu turno tocá una ficha de abajo y después la casilla donde va. Todas las fichas en una misma fila o columna, pegadas, y tocando lo que ya está en el tablero (la primera palabra pasa por la ★). DL y TL duplican o triplican la letra; DP y TP, la palabra entera. Si usás las 7 fichas, +50. Las fichas blancas son comodines: valen 0 y elegís qué letra son. Solo valen palabras del diccionario (sin tildes; conjugaciones y plurales incluidos). Tocá cualquier ficha del tablero para ver qué significa la palabra. Al final, a cada una se le restan las fichas que le quedaron.</p>
@@ -215,7 +242,10 @@ details.log p{margin:2px 0}
 import { N, PREMIOS, analizar } from './reglas.js';
 
 const $ = (id) => document.getElementById(id);
-const SALA = ((new URLSearchParams(location.search).get('sala') || 'viaje').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24)) || 'viaje';
+const slug = (t) => String(t).toLowerCase().replace(/ñ/g, 'n').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+const SALA = slug(new URLSearchParams(location.search).get('sala') || '') || null;   // sin sala: lista de partidas
+const nombreSala = (s) => s.replace(/-/g, ' ');
+let RK = null, faseVista = null;                                                                         // ranking general
 const NOMBRES = ['Lore', 'Juji', 'Ceci'];
 let pid = localStorage.getItem('cruz_pid');
 if (!pid) { pid = 'p-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('cruz_pid', pid); }
@@ -265,6 +295,7 @@ function recibir(m) {
   if (miTurno() && turnoPrevio === false) { toast('¡Te toca!'); if (navigator.vibrate) navigator.vibrate(80); }
   turnoPrevio = miTurno();
   if (G.fase === 'fin' && finVisto !== G.gen) { finVisto = G.gen; mostrarFin(); }
+  if (G.fase !== faseVista) { if (faseVista !== null && G.fase !== 'jugando') setTimeout(cargarRanking, 1200); faseVista = G.fase; }
   render();
 }
 
@@ -288,26 +319,34 @@ function tamano() {
 }
 
 function render() {
-  $('dot').classList.toggle('on', conectada);
+  $('dot').classList.toggle('on', conectada || !SALA);
+  for (const id of ['mInvite', 'mLeave', 'mHof', 'mNew', 'mRooms']) $(id).classList.toggle('hidden', !SALA);
+  if (!SALA) { $('sub').textContent = 'Elegí una partida o armá una nueva'; $('rooms').classList.remove('hidden'); $('hofHome').innerHTML = htmlRanking(); return; }
   if (!G) { $('sub').textContent = 'Conectando…'; return; }
-  $('sub').textContent = `Sala ${SALA}` + (G.fase !== 'sala' ? ` · quedan ${G.bolsa} en la bolsa` : '') + (conectada ? '' : ' · sin conexión');
+  $('sub').textContent = `Partida “${nombreSala(SALA)}”` + (G.fase !== 'sala' ? ` · quedan ${G.bolsa} en la bolsa` : '') + (conectada ? '' : ' · sin conexión');
   const enSala = G.fase === 'sala';
   $('lobby').classList.toggle('hidden', !enSala);
   $('game').classList.toggle('hidden', enSala);
   $('foot').classList.toggle('hidden', enSala || !G.yo || G.fase === 'fin');
   $('mLeave').classList.toggle('hidden', !enSala || !G.yo);
   $('mNew').classList.toggle('hidden', enSala);
+  $('mRooms').classList.remove('hidden');
   if (enSala) renderSala(); else renderJuego();
   medir();
 }
 
+async function cargarRanking() {
+  try { RK = await (await fetch('/api/cruzadas/ranking')).json(); } catch (e) { return; }
+  for (const id of ['hofHome', 'hofLobby', 'hofMenu']) if ($(id)) $(id).innerHTML = htmlRanking();
+}
 function htmlRanking() {
-  if (!G.ultimas || !G.ultimas.length) return '<h2>Ranking</h2><p class="empty">Todavía no terminó ninguna partida en esta sala.</p>';
-  const filas = G.ranking.map((r, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || ''} <i style="background:${r.color}"></i>${esc(r.nombre)}</td><td><b>${r.ganadas}</b></td><td>${r.jugadas}</td><td>${r.record}</td></tr>`).join('');
+  if (!RK) return '<h2>Ranking</h2><p class="empty">Cargando…</p>';
+  if (!RK.ultimas.length) return '<h2>Ranking</h2><p class="empty">Todavía no terminó ninguna partida.</p>';
+  const filas = RK.ranking.map((r, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || ''} <i style="background:${r.color}"></i>${esc(r.nombre)}</td><td><b>${r.ganadas}</b></td><td>${r.jugadas}</td><td>${r.record}</td></tr>`).join('');
   const fecha = (t) => new Date(t).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const ult = G.ultimas.map((p) => {
+  const ult = RK.ultimas.map((p) => {
     const orden = [...p.jugadoras].sort((a, b) => b.puntos - a.puntos);
-    return `<li><small>${esc(fecha(p.fecha))}</small>${orden.map((j) => `${j.gano ? '🏆 ' : ''}<span style="color:${j.color};font-weight:900">${esc(j.nombre)}</span> ${j.puntos}`).join(' · ')}</li>`;
+    return `<li><small>${esc(fecha(p.fecha))}${p.sala ? ' · ' + esc(nombreSala(p.sala)) : ''}</small>${orden.map((j) => `${j.gano ? '🏆 ' : ''}<span style="color:${j.color};font-weight:900">${esc(j.nombre)}</span> ${j.puntos}`).join(' · ')}</li>`;
   }).join('');
   return `<h2>Ranking</h2><table><thead><tr><th>Jugadora</th><th>Ganó</th><th>Jugó</th><th>Récord</th></tr></thead><tbody>${filas}</tbody></table><h2>Últimas partidas</h2><ul>${ult}</ul>`;
 }
@@ -317,7 +356,7 @@ function renderSala() {
   $('lobbyList').innerHTML = G.jugadores.map((j) => `<span><i style="background:${j.color}"></i>${esc(j.nombre)}${j.id === G.yo ? ' (vos)' : ''}</span>`).join('') || '<span>Nadie todavía</span>';
   const n = G.jugadores.length;
   $('startBtn').disabled = n < 2 || !G.yo;
-  $('lobbyNote').textContent = !G.yo && nombre ? 'La sala está llena (máximo 4).' : n < 2 ? 'Hacen falta por lo menos dos. Mandales el link.' : `Son ${n}. Hasta 4 pueden jugar. ` + (G.proxima ? `Esta vez arranca ${jug(G.proxima).nombre}.` : 'Quién arranca se sortea.');
+  $('lobbyNote').textContent = !G.yo && nombre ? 'La partida está llena (máximo 6).' : n < 2 ? 'Hacen falta por lo menos dos. Mandales el link.' : `Son ${n}. Hasta 6 pueden jugar. ` + (G.proxima ? `Esta vez arranca ${jug(G.proxima).nombre}.` : 'Quién arranca se sortea.');
 }
 
 function nuevasActuales() {
@@ -330,7 +369,9 @@ function renderJuego() {
   $('score').innerHTML = G.jugadores.map((j) => `<div class="pl${G.fase === 'jugando' && j.id === turnoId ? ' turn' : ''}" style="--c:${j.color}"><i style="background:${j.color}"></i>${esc(j.nombre)}${j.id === G.yo ? ' (vos)' : ''}<b>${j.puntos}</b><small>${j.fichas} fichas</small></div>`).join('');
   const st = $('status');
   st.classList.toggle('mine', miTurno());
-  st.textContent = G.fase === 'fin' ? 'Terminó la partida.' : miTurno() ? 'Te toca a vos.' : `Le toca a ${jug(turnoId).nombre}.` + (G.yo ? ' Mientras, podés ir probando fichas.' : '');
+  st.textContent = G.fase === 'fin' ? 'Terminó la partida.' : miTurno() ? 'Te toca a vos.' : `Le toca a ${jug(turnoId).nombre}.` + (G.yo ? ' Mientras, podés ir probando fichas.' : ' Estás mirando.');
+  const puedeSumarse = !G.yo && G.fase === 'jugando' && G.jugadores.length < 6 && G.bolsa >= 7;
+  $('joinBtn').classList.toggle('hidden', !puedeSumarse);
 
   const u = G.ultima;
   $('last').classList.toggle('hidden', !u);
@@ -512,13 +553,38 @@ $('endClose').onclick = () => $('end').classList.remove('on');
 // sala
 $('startBtn').onclick = () => enviar({ t: 'empezar' });
 async function invitar() {
-  const url = location.origin + '/cruzadas/?sala=' + SALA;
+  const url = location.origin + '/cruzadas/?sala=' + SALA;  // cada partida tiene su link
   try {
     if (navigator.share) await navigator.share({ title: 'Palabras cruzadas', text: '¿Jugamos?', url });
     else { await navigator.clipboard.writeText(url); toast('Link copiado'); }
   } catch (e) {}
 }
 $('inviteBtn').onclick = invitar;
+$('joinBtn').onclick = () => { if (!nombre) return pedirNombre(); enviar({ t: 'sumarme' }); };
+
+// lista de partidas
+const NOMBRES_SALA = ['playa', 'medano', 'faro', 'rambla', 'pinar', 'duna', 'caracol', 'gaviota', 'mareas', 'bajada'];
+function hace(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`;
+}
+async function cargarSalas() {
+  let d;
+  try { d = await (await fetch('/api/cruzadas/salas')).json(); } catch (e) { return; }
+  const ul = $('roomList');
+  if (!d.salas.length) { ul.innerHTML = '<li class="empty">No hay partidas todavía. Armá la primera.</li>'; return; }
+  const ETQ = { sala: 'Esperando', jugando: 'Jugando', fin: 'Terminada' };
+  ul.innerHTML = d.salas.map((x) => {
+    const quien = x.jugadoras.map((j) => `<span><i style="background:${j.color}"></i>${esc(j.nombre)}${x.fase !== 'sala' ? ' ' + j.puntos : ''}</span>`).join('') || '<span>Nadie adentro</span>';
+    const extra = x.fase === 'jugando' && x.turno ? `Le toca a ${esc(x.turno)} · ` : '';
+    return `<li><a href="/cruzadas/?sala=${encodeURIComponent(x.sala)}"><div><b>${esc(nombreSala(x.sala))}</b><small>${extra}${hace(x.t)}</small><div class="who">${quien}</div></div><span class="tag ${x.fase}">${ETQ[x.fase] || ''}</span></a></li>`;
+  }).join('');
+}
+$('roomCreate').onclick = () => {
+  const s = slug($('roomName').value) || NOMBRES_SALA[Math.floor(Math.random() * NOMBRES_SALA.length)] + '-' + (10 + Math.floor(Math.random() * 90));
+  location.href = '/cruzadas/?sala=' + s;
+};
+$('roomName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('roomCreate').click(); });
 
 // nombre
 function pedirNombre() {
@@ -531,7 +597,7 @@ function elegir(n) {
   if (!n) return;
   nombre = n; localStorage.setItem('cruz_nombre', n);
   $('who').classList.remove('on');
-  enviar({ t: 'hola', pid, nombre });
+  if (SALA) enviar({ t: 'hola', pid, nombre });
 }
 $('names').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (b) elegir(b.dataset.n); });
 $('otroBtn').onclick = () => elegir($('otro').value);
@@ -545,7 +611,7 @@ $('menu').addEventListener('click', (e) => { if (e.target === $('menu')) cerrar(
 $('mInvite').onclick = () => { cerrar(); invitar(); };
 $('mName').onclick = () => { cerrar(); pedirNombre(); };
 $('mLeave').onclick = () => { cerrar(); enviar({ t: 'salir' }); };
-$('mHof').onclick = () => { cerrar(); $('hofMenu').innerHTML = htmlRanking(); $('hofSheet').classList.add('on'); };
+$('mHof').onclick = () => { cerrar(); $('hofMenu').innerHTML = htmlRanking(); $('hofSheet').classList.add('on'); cargarRanking(); };
 $('hofClose').onclick = () => $('hofSheet').classList.remove('on');
 $('hofSheet').addEventListener('click', (e) => { if (e.target === $('hofSheet')) $('hofSheet').classList.remove('on'); });
 $('mNew').onclick = () => { cerrar(); if (confirm('¿Terminar esta partida y volver a la sala? Se pierde el tablero.')) enviar({ t: 'nueva', seguro: true }); };
@@ -558,7 +624,9 @@ addEventListener('resize', () => render());
 
 if (!nombre) pedirNombre();
 render();
-conectar();
+cargarRanking();
+if (SALA) conectar();
+else { cargarSalas(); setInterval(() => { if (!document.hidden) cargarSalas(); }, 5000); }
 </script>
 </body>
 </html>

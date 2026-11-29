@@ -2,6 +2,7 @@
 // La API es mínima: GET /api/state, POST /api/set {path, data} y un WebSocket en /api/ws que avisa cada cambio.
 import { DurableObject } from 'cloudflare:workers';
 export { Crucigrama } from './cruzadas.js';
+export { Salas } from './salas.js';
 import { significadoHTTP } from './significados.js';
 
 const PATH_OK = /^partidas\/viaje(\/(manos|jugadas)\/(Lore|Juji|Ceci))?$/;
@@ -53,7 +54,13 @@ export default {
     if (url.pathname === '/api/cruzadas/significado') return significadoHTTP(req, ctx);
     if (url.pathname === '/api/cruzadas/ws') {
       const sala = (url.searchParams.get('sala') || 'viaje').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || 'viaje';
-      return env.CRUCIGRAMA.get(env.CRUCIGRAMA.idFromName(sala)).fetch(req);
+      const r = new Request(req);
+      r.headers.set('x-sala', sala);
+      return env.CRUCIGRAMA.get(env.CRUCIGRAMA.idFromName(sala)).fetch(r);
+    }
+    if ((url.pathname === '/api/cruzadas/salas' || url.pathname === '/api/cruzadas/ranking') && req.method === 'GET') {
+      const registro = env.SALAS.get(env.SALAS.idFromName('registro'));
+      return registro.fetch('https://registro' + (url.pathname.endsWith('salas') ? '/lista' : '/ranking'));
     }
     if (url.pathname.startsWith('/api/')) {
       const stub = env.MESA.get(env.MESA.idFromName('viaje'));

@@ -4,6 +4,6 @@
   "build": { "command": "node scripts/diccionario.mjs" },
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
-  "durable_objects": { "bindings": [{ "name": "MESA", "class_name": "Mesa" }, { "name": "CRUCIGRAMA", "class_name": "Crucigrama" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Mesa"] }, { "tag": "v2", "new_sqlite_classes": ["Crucigrama"] }]
+  "durable_objects": { "bindings": [{ "name": "MESA", "class_name": "Mesa" }, { "name": "CRUCIGRAMA", "class_name": "Crucigrama" }, { "name": "SALAS", "class_name": "Salas" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Mesa"] }, { "tag": "v2", "new_sqlite_classes": ["Crucigrama"] }, { "tag": "v3", "new_sqlite_classes": ["Salas"] }]
 }
